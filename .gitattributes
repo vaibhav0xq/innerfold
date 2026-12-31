@@ -2,3 +2,5 @@
 *.webp binary
 *.png binary
 *.jpg binary
+web/src/core/abi.ts linguist-generated
+web/src/core/bytecode.ts linguist-generated
