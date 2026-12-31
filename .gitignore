@@ -9,3 +9,4 @@ studio/raw/
 .env
 .env.*
 *.log
+__pycache__/

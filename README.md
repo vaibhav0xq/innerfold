@@ -83,6 +83,7 @@ web/src/journey  3D scene of the landing page
 web/src/scene    3D vault
 web/api          Vercel function that funds new passkey wallets with test BNB
 web/test         Browser tests
+audit/           Python model of the contract, privacy checks and replay against the app
 scripts/         Local FHEVM chain, ABI export, demo and contract comparison
 studio/          Path traced renders used on the website
 ```
@@ -123,17 +124,20 @@ Set `innerfold` in `web/src/core/live.json` to `null`, open `/launch` and confir
 ```sh
 cd contracts && forge test                         # contract
 node scripts/compare-demo.mjs                      # demo rules against contract, needs local chain
+python -m unittest discover -s audit               # independent Python model
 
 cd web && npm run build && npm run preview
 npm test                                           # website and demo wallet
 npm run test:onchain                               # wallet lifecycle and connections, needs local chain
 ```
 
+`audit/` is a second implementation of the contract rules in Python 3.10 or later without dependencies. It replays 25 recorded sequences from the app and compares every decrypted result. It also checks that the public trace of a call stays the same when PINs, balances and amounts change. After a change to the rules run `node scripts/export-scenarios.mjs`.
+
 Browser tests need Chrome. Contract tests cover identical gas and events across PIN outcomes, decryption permissions, conservation of funds under random actions and the silent alarm.
 
 ## Stack
 
-Solidity 0.8.27, Zama FHEVM, OpenZeppelin Confidential Contracts, Foundry, TypeScript, React 19, Vite, viem, three.js
+Solidity 0.8.27, Zama FHEVM, OpenZeppelin Confidential Contracts, Foundry, TypeScript, Python, React 19, Vite, viem, three.js
 
 ## Author
 

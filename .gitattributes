@@ -4,3 +4,4 @@
 *.jpg binary
 web/src/core/abi.ts linguist-generated
 web/src/core/bytecode.ts linguist-generated
+audit/fixtures/*.json linguist-generated
