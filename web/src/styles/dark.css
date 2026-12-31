@@ -1,0 +1,137 @@
+[data-theme='dark'] {
+  color-scheme: dark;
+  --ink: #f1f2f5;
+  --soft: #a6abb8;
+  --line: #2a2e39;
+  --paper: #0f1116;
+  --wash: #272b36;
+  --blue: #3447c0;
+  --red: #ff9384;
+  --card: #0f1116;
+  --ground: #191c24;
+  --tint: #232a4a;
+  --accent: #a9b6ff;
+  --good: #6fd3a0;
+  --rim: #434959;
+}
+[data-theme='dark'] :focus-visible {
+  outline-color: var(--accent);
+}
+
+[data-theme='dark'] :is(.btn.light, .chips [aria-pressed='true'], .toast) {
+  color: #0d0e12;
+}
+[data-theme='dark'] .enter,
+[data-theme='dark'] .site-top[data-tone='night'] .enter {
+  background: #fff;
+  color: #0d0e12;
+}
+:root[data-theme='dark']:has(.book[data-shown='true']) .wallet-top .enter {
+  background: #fff;
+  color: #0d0e12;
+}
+[data-theme='dark'] :is(.btn.felt, .btn.light)::before {
+  background: #5468e6;
+}
+@media (hover: hover) {
+  [data-theme='dark'] .btn.light:hover {
+    color: #fff;
+  }
+  [data-theme='dark'] :is(.shell, .book, .card) .btn.line:hover:not(:disabled) {
+    background: var(--ink);
+    color: #0d0e12;
+  }
+  [data-theme='dark'] .enter:hover {
+    background: var(--accent) !important;
+    color: #0d0e12 !important;
+  }
+  [data-theme='dark'] .chips button:hover:not(:disabled, [aria-pressed='true']) {
+    background: #303542;
+  }
+}
+[data-theme='dark'] .keys button:active {
+  background: #353b49;
+}
+[data-theme='dark'] ::placeholder {
+  color: #6d7382;
+}
+[data-theme='dark'] .slot {
+  border-color: #6d7382;
+}
+[data-theme='dark'] .slot:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 1px 0 var(--accent);
+}
+[data-theme='dark'] .track {
+  background: #4a505f;
+}
+[data-theme='dark'] [aria-checked='true'] > .track {
+  background: #5468e6;
+}
+[data-theme='dark'] .dots i {
+  border-color: #4a505f;
+}
+[data-theme='dark'] .dots i[data-on='true'] {
+  border-color: var(--ink);
+}
+[data-theme='dark'] .bar i {
+  background: var(--accent);
+}
+[data-theme='dark'] .done svg {
+  color: var(--accent);
+}
+[data-theme='dark'] .notice.red {
+  background: #a3210f;
+  border-color: #a3210f;
+}
+[data-theme='dark'] .tip {
+  background: #0b0c10;
+}
+[data-theme='dark'] .leaf,
+[data-theme='dark'] .book .page {
+  scrollbar-color: #434959 transparent;
+}
+[data-theme='dark'] .alone .card {
+  background: var(--card);
+}
+[data-theme='dark'] .beside {
+  filter: brightness(0.74);
+}
+[data-theme='dark'] .code {
+  padding: 12px;
+  background: #fff;
+  color: #0d0e12;
+  border-radius: 8px;
+}
+[data-theme='dark'] .book {
+  background: #171a21;
+}
+[data-theme='dark'] .one-of [aria-checked='true'] {
+  color: #0d0e12;
+}
+[data-theme='dark'] .seg [aria-pressed='true'] {
+  background: #353a48;
+}
+[data-theme='dark'] .avatar {
+  --mix: 26%;
+  color: color-mix(in srgb, var(--tone) 45%, #fff);
+}
+[data-theme='dark'] .mini-letter,
+[data-theme='dark'] .preview {
+  color-scheme: light;
+}
+[data-theme='dark'] .veil {
+  background: rgb(15 17 22 / 0.74);
+}
+[data-theme='dark'] .sign-in {
+  background: #171a21;
+  box-shadow:
+    0 0 0 1px var(--rim),
+    0 30px 80px rgb(0 0 0 / 0.5);
+}
+[data-theme='dark'] .sign-list :is(button, a) {
+  background: #20242e;
+}
+[data-theme='dark'] .picked-who {
+  background: #20242e;
+}

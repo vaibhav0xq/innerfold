@@ -1,0 +1,199 @@
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type InputHTMLAttributes,
+  type ReactNode,
+} from 'react';
+import { encode } from 'uqr';
+import type { Stage } from '../core/types';
+
+export function Button({
+  children,
+  wide,
+  tone = 'felt',
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  wide?: boolean;
+  tone?: 'felt' | 'line' | 'plain' | 'light';
+}) {
+  return (
+    <button type="button" className={`btn ${tone}${wide ? ' wide' : ''}`} {...rest}>
+      <span>{children}</span>
+    </button>
+  );
+}
+
+export function TextButton({ children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button type="button" className="text" {...rest}>
+      {children}
+    </button>
+  );
+}
+
+export function Field({
+  label,
+  hint,
+  big,
+  prefix,
+  ...rest
+}: InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  hint?: ReactNode;
+  big?: boolean;
+  prefix?: string;
+}) {
+  const id = useId();
+  return (
+    <div className={`field${big ? ' big' : ''}`}>
+      <label htmlFor={id}>{label}</label>
+      <div className="slot">
+        {prefix && <span aria-hidden="true">{prefix}</span>}
+        <input
+          id={id}
+          autoComplete="off"
+          spellCheck={false}
+          aria-describedby={hint ? `${id}h` : undefined}
+          {...rest}
+        />
+      </div>
+      {hint && (
+        <p id={`${id}h`} className="hint">
+          {hint}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function Toggle({
+  label,
+  hint,
+  on,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  hint: ReactNode;
+  on: boolean;
+  disabled?: boolean;
+  onChange(on: boolean): void;
+}) {
+  return (
+    <button
+      type="button"
+      className="toggle"
+      role="switch"
+      aria-checked={on}
+      disabled={disabled}
+      onClick={() => onChange(!on)}
+    >
+      <span className="what">
+        <b>{label}</b>
+        <small>{hint}</small>
+      </span>
+      <span className="track" aria-hidden="true">
+        <i />
+      </span>
+    </button>
+  );
+}
+
+const says: Record<Stage, string> = {
+  seal: 'Encrypting on your device',
+  sign: 'Sending transaction',
+  chain: 'Waiting for BNB Chain',
+  read: 'Decrypting result',
+};
+export const stageText = (stage: Stage | null, asks: boolean, wallet: string): string =>
+  stage === 'sign' && asks ? `Confirm in ${wallet}` : stage ? says[stage] : 'Preparing';
+
+const order: Stage[] = ['seal', 'sign', 'chain', 'read'];
+export function Progress({
+  stage,
+  asks,
+  wallet,
+}: {
+  stage: Stage | null;
+  asks: boolean;
+  wallet: string;
+}) {
+  const at = stage ? order.indexOf(stage) + 1 : 0;
+  return (
+    <div className="progress" role="status">
+      <p>{stageText(stage, asks, wallet)}</p>
+      <div className="bar" aria-hidden="true">
+        <i style={{ transform: `scaleX(${(at + 0.5) / 4.5})` }} />
+      </div>
+    </div>
+  );
+}
+
+export function Copy({ text, children = 'Copy' }: { text: string; children?: ReactNode }) {
+  const [done, setDone] = useState(false);
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return (
+    <Button
+      tone="line"
+      onClick={() => {
+        void navigator.clipboard.writeText(text).then(() => {
+          setDone(true);
+          clearTimeout(timer.current);
+          timer.current = window.setTimeout(() => setDone(false), 1600);
+        });
+      }}
+    >
+      {done ? 'Copied' : children}
+    </Button>
+  );
+}
+
+export function Qr({ text }: { text: string }) {
+  const { data, size } = encode(text, { ecc: 'M', border: 0 });
+  const path = data
+    .flatMap((row, y) => row.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : '')))
+    .join('');
+  return (
+    <svg
+      className="qr"
+      viewBox={`0 0 ${size} ${size}`}
+      role="img"
+      aria-label="QR code of the address"
+      shapeRendering="crispEdges"
+    >
+      <path d={path} fill="currentColor" />
+    </svg>
+  );
+}
+
+export const Arrow = () => (
+  <svg
+    className="arrow"
+    width="18"
+    height="14"
+    viewBox="0 0 18 14"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    aria-hidden="true"
+  >
+    <path d="M0 7h16M10 1l6 6-6 6" />
+  </svg>
+);
+export const Back = () => (
+  <svg
+    width="18"
+    height="14"
+    viewBox="0 0 18 14"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    aria-hidden="true"
+  >
+    <path d="M18 7H2M8 1L2 7l6 6" />
+  </svg>
+);
