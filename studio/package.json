@@ -1,0 +1,20 @@
+{
+  "name": "innerfold-studio",
+  "private": true,
+  "type": "module",
+  "description": "The photo studio: every picture on the website is rendered here from our own 3D models.",
+  "scripts": {
+    "dev": "vite --port 5190 --strictPort",
+    "shoot": "node shoot.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/special-gothic": "5.3.1",
+    "oidn-webgpu": "0.7.1",
+    "oidn-weights": "2.3.0-1",
+    "sharp": "^0.35.6",
+    "three": "0.188.0",
+    "three-gpu-pathtracer": "0.0.31",
+    "three-mesh-bvh": "0.10.1",
+    "vite": "^8.0.0"
+  }
+}

@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8" /><title>Prints</title>
+<script type="module">
+  import '@fontsource-variable/special-gothic/standard.css';
+  import { GREEN, note, strap } from '/src/kit.js';
+  await Promise.all(
+    [500, 600, 700].flatMap((w) =>
+      ['normal', 'condensed'].map((s) =>
+        document.fonts.load(`${w} ${s} 40px "Special Gothic Variable"`, '0123456789'),
+      ),
+    ),
+  );
+  window.prints = {
+    'note-100': note('100', 'ONE HUNDRED DOLLARS', GREEN),
+    'note-20': note('20', 'TWENTY DOLLARS', GREEN),
+    strap: strap('10,000'),
+  };
+</script>
