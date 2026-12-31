@@ -1,0 +1,11 @@
+node_modules/
+dist/
+out/
+cache/
+broadcast/
+contracts/dependencies/
+studio/raw/
+.vercel/
+.env
+.env.*
+*.log
