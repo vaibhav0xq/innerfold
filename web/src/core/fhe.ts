@@ -9,6 +9,8 @@ export type Plaintext = {
 /** Encrypts inputs and decrypts values the session key may read. */
 export interface Locksmith {
   seal(values: Plaintext[], contract: Hex, user: Hex): Promise<{ handles: Hex[]; proof: Hex }>;
+  /** Creates the decryption permit of a session key ahead of time. */
+  prepare(contract: Hex, eyeKey: Hex): Promise<void>;
   /** Results keep the order of `handles`. */
   read(handles: readonly Hex[], contract: Hex, eyeKey: Hex): Promise<bigint[]>;
   /** Decrypts a public value and returns the proof for on-chain verification. */
@@ -55,6 +57,7 @@ function ask<T>(place: Place, job: Job): Promise<T> {
 export const locksmith = (place: Place): Locksmith & { load(): Promise<void> } => ({
   load: () => ask(place, { do: 'load', with: [] }),
   seal: (...with_) => ask(place, { do: 'seal', with: with_ }),
+  prepare: (...with_) => ask(place, { do: 'prepare', with: with_ }),
   read: (...with_) => ask(place, { do: 'read', with: with_ }),
   readPublic: (...with_) => ask(place, { do: 'readPublic', with: with_ }),
 });

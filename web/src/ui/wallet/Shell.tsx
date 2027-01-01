@@ -2,7 +2,7 @@ import { short } from '../../core/money';
 import { place } from '../../core/places';
 import { minutes } from '../../core/prefs';
 import { useApp, type View } from '../../state/app';
-import { Button } from '../controls';
+import { Button, TextButton } from '../controls';
 import { Logo } from '../site/Logo';
 import { ActivityView } from './Activity';
 import { Avatar } from './Avatar';
@@ -28,7 +28,7 @@ function AccountMenu() {
     <>
       <button type="button" className="chip who" popoverTarget="account" disabled={Boolean(doing)}>
         <Avatar name={demo ? 'Demo' : bank.me} />
-        <span>{short(bank.me)}</span>
+        <span>{demo ? 'Demo wallet' : short(bank.me)}</span>
       </button>
       <div className="pop" id="account" popover="auto">
         <p>
@@ -66,6 +66,22 @@ function AccountMenu() {
         </button>
       </div>
     </>
+  );
+}
+
+/** Keeps the demo from being mistaken for the visitor's own wallet. */
+function DemoBar() {
+  const { bank, leave, doing } = useApp();
+  if (bank?.kind !== 'demo') return null;
+  return (
+    <aside className="demo-bar" aria-label="Demo wallet">
+      <p>
+        <b>Demo wallet</b> Sample money <span>and a sample address. This is not your wallet.</span>
+      </p>
+      <TextButton onClick={leave} disabled={Boolean(doing)}>
+        Connect your wallet
+      </TextButton>
+    </aside>
   );
 }
 
@@ -152,6 +168,7 @@ export function Shell() {
         </div>
       </header>
       {out && path === '/wallet' && <SignIn />}
+      <DemoBar />
       <main id="content" data-view={here} inert={out}>
         {here === 'home' ? (
           <>

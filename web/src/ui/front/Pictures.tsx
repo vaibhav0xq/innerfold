@@ -1,21 +1,17 @@
 import { useApp } from '../../state/app';
 import { Button } from '../controls';
-import { useParts } from '../site/SiteHeader';
 import { film, intro } from './story';
 
 const TALL = '(max-aspect-ratio: 23/20), (max-width: 899px)';
 
-export function Ways({ how = true }: { how?: boolean }) {
+export function Ways() {
   const { go } = useApp();
-  const part = useParts();
   return (
     <div className="ways">
-      <Button onClick={() => go('/try')}>Try the demo</Button>
-      {how && (
-        <Button tone="plain" onClick={() => part('how')}>
-          See how it works
-        </Button>
-      )}
+      <Button onClick={() => go('/wallet')}>Open wallet</Button>
+      <Button tone="plain" onClick={() => go('/try')}>
+        Try the demo
+      </Button>
     </div>
   );
 }

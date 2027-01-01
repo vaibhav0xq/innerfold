@@ -74,9 +74,6 @@
 [data-theme='dark'] .dots i[data-on='true'] {
   border-color: var(--ink);
 }
-[data-theme='dark'] .bar i {
-  background: var(--accent);
-}
 [data-theme='dark'] .done svg {
   color: var(--accent);
 }

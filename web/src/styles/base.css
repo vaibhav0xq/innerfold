@@ -628,17 +628,50 @@ form {
   padding: 13px 0 6px;
   font-weight: 500;
 }
-.bar {
-  height: 3px;
-  background: var(--line);
-  overflow: hidden;
+.progress p {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
 }
-.bar i {
-  display: block;
-  height: 100%;
-  background: var(--blue);
-  transform-origin: left;
-  transition: transform 900ms var(--out);
+.progress small {
+  font-size: 14px;
+  font-weight: 430;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.steps {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 5px;
+}
+.steps i {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--line);
+  transition: background-color 200ms ease;
+}
+.steps [data-state='done'] {
+  background: var(--accent);
+}
+.steps [data-state='now'] {
+  background: var(--accent);
+  animation: step 1100ms ease-in-out infinite alternate;
+}
+@keyframes step {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .steps [data-state='now'] {
+    animation: none;
+    opacity: 0.6;
+  }
 }
 .part {
   display: grid;

@@ -16,6 +16,14 @@ const ready = (page) =>
 
 const wall = async () => {
   const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() =>
+    addEventListener('DOMContentLoaded', () =>
+      document.head.insertAdjacentHTML(
+        'beforeend',
+        '<style>.demo-bar{display:none!important}</style>',
+      ),
+    ),
+  );
   await page.setViewport({ width: 1920, height: 1200 });
   await page.goto(`${url}/wallet?look=vault&inspect`, { waitUntil: 'domcontentloaded' });
   await ready(page);
@@ -48,6 +56,14 @@ const wall = async () => {
 };
 const wallet = async (look, name, ms) => {
   const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() =>
+    addEventListener('DOMContentLoaded', () =>
+      document.head.insertAdjacentHTML(
+        'beforeend',
+        '<style>.demo-bar{display:none!important}</style>',
+      ),
+    ),
+  );
   await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
   await page.setViewport({ width: 1200, height: 750 });
   await page.goto(`${url}/try?look=${look}`, { waitUntil: 'domcontentloaded' });
@@ -70,6 +86,14 @@ const wallet = async (look, name, ms) => {
 };
 const app = async (name, pin, w, h, file) => {
   const page = await browser.newPage();
+  await page.evaluateOnNewDocument(() =>
+    addEventListener('DOMContentLoaded', () =>
+      document.head.insertAdjacentHTML(
+        'beforeend',
+        '<style>.demo-bar{display:none!important}</style>',
+      ),
+    ),
+  );
   await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
   await page.setViewport({
     width: w,

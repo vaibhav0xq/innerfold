@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { locksmith } from '../../core/fhe';
 import { DemoLedger } from '../../core/demo';
 import { hasPasskeys, knowsPasskey, passkeyWallet } from '../../core/passkey';
 import { place } from '../../core/places';
@@ -13,6 +14,13 @@ export function SignIn() {
   const [known] = useState(knowsPasskey);
   const live = Boolean(place().innerfold);
   const busy = Boolean(doing);
+  // Loading keys takes several seconds, so start while the account is being selected.
+  useEffect(() => {
+    if (live && picking)
+      void locksmith(place())
+        .load()
+        .catch(() => {});
+  }, [live, picking]);
 
   const finger = (fresh: boolean) =>
     run(fresh ? 'new' : 'known', async () => enter(await passkeyWallet(place(), fresh)));

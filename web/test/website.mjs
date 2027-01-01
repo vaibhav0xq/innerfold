@@ -375,6 +375,13 @@ async function flat() {
       3000,
     ),
   );
+  ok(
+    'the demo is labelled and offers a way out',
+    await page.evaluate(() => {
+      const bar = document.querySelector('.demo-bar');
+      return /not your wallet/.test(bar.textContent) && Boolean(bar.querySelector('button'));
+    }),
+  );
   await page.click('.chip.who');
   await tap('Sign out', '.pop');
   ok(

@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import { money } from '../../core/money';
+import type { Wallet } from '../../core/types';
 import { useApp, type View } from '../../state/app';
 import { TextButton } from '../controls';
 import { Avatar } from './Avatar';
@@ -112,6 +114,32 @@ function Locked() {
   );
 }
 
+/** The connected wallet and Innerfold hold separate balances. */
+function Outside() {
+  const { bank, opened, hidden } = useApp();
+  const [wallet, setWallet] = useState<Wallet | null>(null);
+  useEffect(() => {
+    if (bank?.kind !== 'chain') return;
+    let gone = false;
+    bank
+      .wallet()
+      .then((w) => !gone && setWallet(w))
+      .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [bank, opened]);
+  if (bank?.kind !== 'chain') return null;
+  const name = bank.walletName === 'your wallet' ? 'your wallet' : bank.walletName;
+  return (
+    <p className="under outside">
+      Private balance in Innerfold.
+      {wallet &&
+        ` Another ${hidden ? '••••' : money(wallet.dollars)} in test dollars is in ${name}, where everyone can see it.`}
+    </p>
+  );
+}
+
 function Unlocked() {
   const { opened, setView, hidden, setHidden } = useApp();
   if (!opened) return null;
@@ -131,6 +159,7 @@ function Unlocked() {
         <p className="sum" data-hidden={hidden} style={long(money(opened.money))}>
           {hidden ? '••••••' : money(opened.money)}
         </p>
+        <Outside />
       </section>
       <Actions />
       <Notices />

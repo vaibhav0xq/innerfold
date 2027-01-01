@@ -34,6 +34,8 @@ export function BalanceChart({ entries, now }: { entries: Entry[]; now: bigint }
     let points = steps(entries, now);
     if (points.length < 3) return null;
     const to = points.at(-1)!.time;
+    // A chart of a few hours says nothing.
+    if (to - points[0]!.time < DAY) return null;
     const days = RANGES[range]![1];
     const from = days ? Math.max(to - days * DAY, points[0]!.time) : points[0]!.time;
     const before = points.filter((p) => p.time <= from).at(-1)!;
@@ -54,7 +56,7 @@ export function BalanceChart({ entries, now }: { entries: Entry[]; now: bigint }
       )
       .join('');
     const label = (v: number) =>
-      top >= 10_000 ? `$${Math.round(v / 1000)}K` : `$${Math.round(v)}`;
+      top >= 10_000 ? `$${Math.round(v / 1000)}K` : `$${Math.round(v).toLocaleString('en-US')}`;
     return {
       dots,
       path,

@@ -14,6 +14,14 @@ const browser = await puppeteer.launch({
 const phone = async (path) => {
   const context = await browser.createBrowserContext(),
     page = await context.newPage();
+  await page.evaluateOnNewDocument(() =>
+    addEventListener('DOMContentLoaded', () =>
+      document.head.insertAdjacentHTML(
+        'beforeend',
+        '<style>.demo-bar{display:none!important}</style>',
+      ),
+    ),
+  );
   page.on('pageerror', (e) => console.log('ERROR', e.message));
   await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'light' }]);
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });

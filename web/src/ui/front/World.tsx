@@ -210,7 +210,7 @@ export function End() {
         <div className="says">
           <div className="say" data-on={at.end > -0.4} data-light>
             <Words text={closing} on={at.end > -0.4} />
-            <Ways how={false} />
+            <Ways />
           </div>
         </div>
       </div>

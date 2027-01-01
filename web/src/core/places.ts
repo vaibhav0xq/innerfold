@@ -23,7 +23,7 @@ const make = (p: Omit<Place, 'client'>): Place => ({
       p.rpc.length > 1
         ? fallback(p.rpc.map((u) => http(u, { batch: { wait: 12 }, retryCount: 1 })))
         : http(p.rpc[0], { batch: { wait: 12 } }),
-    pollingInterval: p.name === 'local' ? 80 : 700,
+    pollingInterval: p.name === 'local' ? 80 : 350,
   }) as PublicClient,
 });
 

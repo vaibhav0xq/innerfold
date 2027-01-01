@@ -8,6 +8,17 @@ import type { Hex } from './types';
 // Runs FHE encryption and proof generation off the main thread.
 
 const HOUR = 3600;
+
+// The relayer asks clients to poll after 1 to 2 seconds, but its CORS headers hide Retry-After. The
+// SDK then falls back to 2.5 seconds. Restore the values it sends.
+const request = globalThis.fetch.bind(globalThis);
+globalThis.fetch = async (input, init) => {
+  const response = await request(input, init);
+  if (response.status !== 202 || response.headers.has('Retry-After')) return response;
+  const headers = new Headers(response.headers);
+  headers.set('Retry-After', (init?.method ?? 'GET') === 'POST' ? '2' : '1');
+  return new Response(response.body, { status: response.status, headers });
+};
 let ready: ReturnType<typeof load> | null = null;
 
 async function load(place: Place) {
@@ -52,8 +63,10 @@ async function load(place: Place) {
     return createFhevmClient({
       chain: bscTestnet,
       publicClient: place.client,
-      // Verify the FHE public key against the Zama protocol contracts on Ethereum.
       options: {
+        // Permission checks run once per value. In sequence they add seconds to every unlock.
+        batchRpcCalls: true,
+        // Verify the FHE public key against the Zama protocol contracts on Ethereum.
         keyVerification: {
           chain: sepolia,
           client: createPublicClient({
@@ -65,6 +78,27 @@ async function load(place: Place) {
     });
   })();
   await client.ready;
+
+  // Key pair and permit do not depend on the result, so they are created while the transaction runs.
+  const permits = new Map<Hex, ReturnType<typeof permit>>();
+  const permit = async (contract: Hex, eyeKey: Hex) => {
+    const eye = privateKeyToAccount(eyeKey);
+    // Device clocks can run ahead of the chain. Use the earlier of both.
+    const [transportKeyPair, block] = await Promise.all([
+      client.generateTransportKeyPair(),
+      place.client.getBlock(),
+    ]);
+    const signedPermit = await client.signLegacyDecryptionPermit({
+      contractAddresses: [contract],
+      startTimestamp: Math.min(Number(block.timestamp), Math.floor(Date.now() / 1000)) - HOUR,
+      // Tests move the local chain forward by days.
+      durationSeconds: (place.name === 'local' ? 300 : 2) * 24 * HOUR,
+      signerAddress: eye.address,
+      signer: eye,
+      transportKeyPair,
+    });
+    return { transportKeyPair, signedPermit };
+  };
 
   return {
     async seal(values: Plaintext[], contract: Hex, user: Hex) {
@@ -81,22 +115,16 @@ async function load(place: Place) {
         proof: inputProof as Hex,
       };
     },
+    async prepare(contract: Hex, eyeKey: Hex) {
+      const made = permit(contract, eyeKey);
+      made.catch(() => {});
+      permits.set(eyeKey, made);
+    },
     async read(handles: readonly Hex[], contract: Hex, eyeKey: Hex) {
-      const eye = privateKeyToAccount(eyeKey);
-      // Device clocks can run ahead of the chain. Use the earlier of both.
-      const [transportKeyPair, block] = await Promise.all([
-        client.generateTransportKeyPair(),
-        place.client.getBlock(),
-      ]);
-      const signedPermit = await client.signLegacyDecryptionPermit({
-        contractAddresses: [contract],
-        startTimestamp: Math.min(Number(block.timestamp), Math.floor(Date.now() / 1000)) - HOUR,
-        // Tests move the local chain forward by days.
-        durationSeconds: (place.name === 'local' ? 300 : 2) * 24 * HOUR,
-        signerAddress: eye.address,
-        signer: eye,
-        transportKeyPair,
-      });
+      const ready = permits.get(eyeKey);
+      permits.delete(eyeKey);
+      const { transportKeyPair, signedPermit } =
+        (await ready?.catch(() => null)) ?? (await permit(contract, eyeKey));
       const clear = await patient(() =>
         client.decryptValues({
           encryptedValues: [...handles],
@@ -125,8 +153,8 @@ async function patient<T>(ask: () => Promise<T>): Promise<T> {
     try {
       return await ask();
     } catch (e) {
-      if (i >= 7) throw e;
-      await new Promise((done) => setTimeout(done, 600 + i * 700));
+      if (i >= 9) throw e;
+      await new Promise((done) => setTimeout(done, 400 + i * 500));
     }
   }
 }
@@ -141,11 +169,13 @@ self.onmessage = async ({ data }: MessageEvent<Ask>) => {
     const out =
       data.do === 'seal'
         ? await kit.seal(...data.with)
-        : data.do === 'read'
-          ? await kit.read(...data.with)
-          : data.do === 'readPublic'
-            ? await kit.readPublic(...data.with)
-            : null;
+        : data.do === 'prepare'
+          ? await kit.prepare(...data.with)
+          : data.do === 'read'
+            ? await kit.read(...data.with)
+            : data.do === 'readPublic'
+              ? await kit.readPublic(...data.with)
+              : null;
     self.postMessage({ id: data.id, out });
   } catch (e) {
     self.postMessage({ id: data.id, bad: e instanceof Error ? e.message : String(e) });

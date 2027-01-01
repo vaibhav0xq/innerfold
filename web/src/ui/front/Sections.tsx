@@ -301,7 +301,7 @@ export function Setup() {
           </li>
         ))}
       </ol>
-      <Ways how={false} />
+      <Ways />
     </section>
   );
 }

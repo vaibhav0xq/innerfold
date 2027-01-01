@@ -121,12 +121,19 @@ export function Progress({
   asks: boolean;
   wallet: string;
 }) {
-  const at = stage ? order.indexOf(stage) + 1 : 0;
+  const at = stage ? order.indexOf(stage) : 0;
   return (
     <div className="progress" role="status">
-      <p>{stageText(stage, asks, wallet)}</p>
-      <div className="bar" aria-hidden="true">
-        <i style={{ transform: `scaleX(${(at + 0.5) / 4.5})` }} />
+      <p>
+        {stageText(stage, asks, wallet)}
+        <small>
+          Step {at + 1} of {order.length}
+        </small>
+      </p>
+      <div className="steps" aria-hidden="true">
+        {order.map((name, i) => (
+          <i key={name} data-state={i < at ? 'done' : i === at ? 'now' : 'next'} />
+        ))}
       </div>
     </div>
   );

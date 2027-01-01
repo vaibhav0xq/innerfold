@@ -28,10 +28,20 @@ interface Behind {
   release(): Promise<void>;
 }
 
+/** Reads started during decryption. Each result is used once. */
+interface Ahead {
+  until: number;
+  visits: RawVisit[];
+  arrivals: RawArrival[];
+  account: { born: number; triesLeft: number };
+}
+
 export class ChainLedger implements Ledger {
   readonly kind = 'chain';
   readonly me: Address;
   private readonly at: Address;
+  private ahead: Partial<Ahead> = {};
+  private crowd: { at: number; list: Promise<Address[]> } | null = null;
 
   constructor(
     private readonly place: Place,
@@ -51,6 +61,12 @@ export class ChainLedger implements Ledger {
     if (forget) void this.behind?.release();
   }
 
+  private once<K extends 'visits' | 'arrivals' | 'account'>(name: K): Ahead[K] | undefined {
+    const value = this.ahead[name] as Ahead[K] | undefined;
+    delete this.ahead[name];
+    return Date.now() < (this.ahead.until ?? 0) ? value : undefined;
+  }
+
   private get chain() {
     return this.place.client;
   }
@@ -60,12 +76,17 @@ export class ChainLedger implements Ledger {
   }
 
   warm(): void {
+    void this.members().catch(() => {});
     void locksmith(this.place)
       .load()
       .catch(() => {});
   }
 
   async account() {
+    return this.once('account') ?? this.readAccount();
+  }
+
+  private async readAccount() {
     const [born, , , , , triesLeft] = await this.chain.readContract({
       ...this.contract,
       functionName: 'accountOf',
@@ -74,7 +95,17 @@ export class ChainLedger implements Ledger {
     return { born: Number(born), triesLeft: Number(triesLeft) };
   }
 
+  /** Reuses the list for a few minutes. It only supplies decoy recipients. */
   async members(): Promise<Address[]> {
+    if (!this.crowd || Date.now() - this.crowd.at > 180_000) {
+      const list = this.readMembers();
+      this.crowd = { at: Date.now(), list };
+      list.catch(() => (this.crowd = null));
+    }
+    return [...(await this.crowd.list)];
+  }
+
+  private async readMembers(): Promise<Address[]> {
     const count = await this.chain.readContract({ ...this.contract, functionName: 'memberCount' });
     // Reads a random page so the cost stays constant as membership grows.
     const from = count > PAGE ? BigInt(Math.floor(Math.random() * Number(count - PAGE))) : 0n;
@@ -102,6 +133,10 @@ export class ChainLedger implements Ledger {
   }
 
   async visits(): Promise<RawVisit[]> {
+    return this.once('visits') ?? this.readVisits();
+  }
+
+  private async readVisits(): Promise<RawVisit[]> {
     const [, , count] = await this.chain.readContract({
       ...this.contract,
       functionName: 'accountOf',
@@ -124,6 +159,10 @@ export class ChainLedger implements Ledger {
   }
 
   async arrivals(): Promise<RawArrival[]> {
+    return this.once('arrivals') ?? this.readArrivals();
+  }
+
+  private async readArrivals(): Promise<RawArrival[]> {
     const [, , , count] = await this.chain.readContract({
       ...this.contract,
       functionName: 'accountOf',
@@ -198,6 +237,9 @@ export class ChainLedger implements Ledger {
   /** Ephemeral key that may decrypt one view. Never persisted. */
   private eye() {
     const key = generatePrivateKey();
+    void locksmith(this.place)
+      .prepare(this.at, key)
+      .catch(() => {});
     return { key, address: privateKeyToAddress(key) };
   }
 
@@ -207,8 +249,11 @@ export class ChainLedger implements Ledger {
     block: bigint,
   ): Promise<RawView> {
     on('read');
+    // Needed right after decryption, so load them in parallel.
+    this.ahead = {};
+    const early = Promise.all([this.readVisits(), this.readArrivals()]).catch(() => null);
     const at = { blockNumber: block };
-    const [v, [, , visits]] = await Promise.all([
+    const [v, [born, , visits, arrivals, , triesLeft]] = await Promise.all([
       this.chain
         .readContract({ ...this.contract, functionName: 'viewOf', args: [this.me], ...at })
         .catch(() =>
@@ -234,6 +279,15 @@ export class ChainLedger implements Ledger {
       ...shown,
     ];
     const c = await locksmith(this.place).read(names, this.at, eye.key);
+    // A public node can lag behind the block of the transaction. Keep only complete results.
+    const history = await early;
+    if (history && BigInt(history[0].length) >= visits && BigInt(history[1].length) >= arrivals)
+      this.ahead = {
+        until: Date.now() + 2000,
+        visits: history[0],
+        arrivals: history[1],
+        account: { born: Number(born), triesLeft: Number(triesLeft) },
+      };
     return {
       index: Number(visits) - 1,
       money: c[0]!,

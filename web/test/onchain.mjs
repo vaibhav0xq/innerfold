@@ -209,6 +209,11 @@ if (how === 'wallet') {
   await unlock(p);
   await pin(p, REAL);
   ok('real PIN shows $5,000', await until(p, 'Balance $5,000'), await text(p));
+  ok(
+    'wallet and Innerfold balances are explained',
+    await until(p, 'Another $5,000 in test dollars is in Test Wallet'),
+    await text(p),
+  );
   await tap(p, 'Move $50 to');
   ok('$50 goes behind the fake PIN', await until(p, '$4,950'), await text(p));
   await tap(p, 'Send');
