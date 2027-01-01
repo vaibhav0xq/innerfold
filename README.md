@@ -21,8 +21,8 @@
 </p>
 
 <p align="center">
-  <a href="https://innerfold.vercel.app"><b>Live app</b></a> ·
-  <a href="https://innerfold.vercel.app/try"><b>Demo wallet</b></a> ·
+  <a href="https://innerfold.xyz"><b>Live app</b></a> ·
+  <a href="https://innerfold.xyz/try"><b>Demo wallet</b></a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="#deployment">Deployment</a> ·
@@ -96,6 +96,18 @@ sequenceDiagram
 | Which of four recipients was paid | Four listed recipients |
 | Whether a fake PIN or alarm is set | Number of PIN attempts per day |
 
+### Who can decrypt
+
+| Value | Key that can decrypt it |
+| --- | --- |
+| Balance, history key and received amounts of the opened account | Session key of that unlock |
+| Balances and settings of decoy accounts | Session key, only after the real PIN |
+| PINs | No user key |
+| Time of the last alarm | Session key after the real PIN and the alert contact, if one is set |
+| Minimum amount and result of a proof of funds letter | Reader key inside the letter link |
+
+The account's own address is not on this list, so a stolen seed phrase alone does not reveal a balance. Permissions are checked by Zama's access control contract before the KMS answers. See [limitations](#limitations) for what the KMS itself could do.
+
 ## 3D vault
 
 Optional view for unlocking. One shader draws a wall of 1,000,000 doors, one for every PIN. Your PIN is your door.
@@ -112,6 +124,13 @@ Optional view for unlocking. One shader draws a wall of 1,000,000 doors, one for
 
 No owner, no admin functions and no upgrade path. Not audited, test funds only.
 
+### Path to mainnet
+
+1. **Audit** of the contract and of the app rules that protect decoy accounts.
+2. **Production token.** The contract takes the confidential token as a constructor argument. Testnet uses Zama's test dollar.
+3. **Network settings.** Zama's SDK already includes BNB Smart Chain mainnet. The app needs its chain, RPC and token addresses.
+4. **PIN recovery.** A forgotten real PIN locks the balance today. Real money needs a delayed recovery that does not reveal a fake PIN.
+
 ## Run it
 
 Requires Node 22 or later.
@@ -123,7 +142,7 @@ npm install
 npm run dev        # http://localhost:5180
 ```
 
-Choose **Try the demo** to use it without a wallet. Other wallets connect to the deployed contract. The live app is at <https://innerfold.vercel.app>.
+Choose **Try the demo** to use it without a wallet. Other wallets connect to the deployed contract. The live app is at <https://innerfold.xyz>.
 
 <details>
 <summary><b>Local chain</b></summary>
