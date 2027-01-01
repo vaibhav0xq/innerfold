@@ -41,7 +41,7 @@ CertiK counted 52 verified physical attacks on crypto holders in the first half 
 
 ## Features
 
-| | |
+| Feature | What it does |
 | --- | --- |
 | **Decoy accounts** | Up to two fake PINs, each with its own balance and history |
 | **Private payments** | Encrypted amount and four listed recipients, only one of which is paid |
@@ -56,7 +56,7 @@ CertiK counted 52 verified physical attacks on crypto holders in the first half 
 
 | Activity | Proof of funds |
 | --- | --- |
-| ![Payment entry with owner view and public view](docs/images/activity.jpg) | ![Letter that confirms at least $100,000](docs/images/proof.jpg) |
+| ![Payment entry with owner view and public view](docs/images/payment.jpg) | ![Letter that confirms at least $100,000](docs/images/proof.jpg) |
 | Every payment shows what you see next to what others see. | The contract compares both amounts under encryption. |
 
 ## How it works
@@ -92,7 +92,7 @@ sequenceDiagram
 | PINs and which one was entered | Time of each action |
 | Amounts of payments between accounts | Amounts of deposits and withdrawals |
 | Which of four recipients was paid | Four listed recipients |
-| Whether a fake PIN or alarm is set | |
+| Whether a fake PIN or alarm is set | Number of PIN attempts per day |
 
 ## 3D vault
 
@@ -154,13 +154,13 @@ python -m unittest discover -s audit               # independent Python model
 node scripts/compare-demo.mjs                      # demo rules against contract, needs local chain
 
 cd web && npm run build && npm run preview
-npm test                                           # website and demo wallet, needs Chrome
-npm run test:onchain                               # account lifecycle and wallet connections, needs local chain
+npm test                                           # website and demo wallet
+npm run test:onchain                               # account lifecycle, needs local chain
 ```
 
 - **Contract:** equal gas and events for every PIN, decryption permissions, silent alarm and conservation of funds under random actions.
 - **Python model:** second implementation of the contract rules without dependencies. Replays 25 recorded sequences from the app and compares every decrypted result.
-- **Browser:** account lifecycle, rejected and switched wallets, concurrent tabs, decoy consistency, accessibility and contrast.
+- **Browser:** account lifecycle, rejected and switched wallets, concurrent tabs, decoy consistency, accessibility and contrast. Needs Chrome.
 
 ## Limitations
 
