@@ -21,6 +21,8 @@
 </p>
 
 <p align="center">
+  <a href="https://innerfold.vercel.app"><b>Live app</b></a> ·
+  <a href="https://innerfold.vercel.app/try"><b>Demo wallet</b></a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#privacy">Privacy</a> ·
   <a href="#deployment">Deployment</a> ·
@@ -121,7 +123,7 @@ npm install
 npm run dev        # http://localhost:5180
 ```
 
-Choose **Try the demo** to use it without a wallet. Other wallets connect to the deployed contract.
+Choose **Try the demo** to use it without a wallet. Other wallets connect to the deployed contract. The live app is at <https://innerfold.vercel.app>.
 
 <details>
 <summary><b>Local chain</b></summary>
