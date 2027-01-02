@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/vaibhav0xq/innerfold/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/vaibhav0xq/innerfold/actions/workflows/ci.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/license-MIT-1b2c98"></a>
-  <a href="https://testnet.bscscan.com/address/0x7322486e7c3297E0f31c7bD668907cCfC68df7B3"><img alt="BNB testnet 97" src="https://img.shields.io/badge/BNB_Chain-testnet_97-F0B90B?logo=bnbchain&logoColor=white"></a>
+  <a href="https://testnet.bscscan.com/address/0x84556534a9BB6FB59B95Ca392ca0222B6C3A3315"><img alt="BNB testnet 97" src="https://img.shields.io/badge/BNB_Chain-testnet_97-F0B90B?logo=bnbchain&logoColor=white"></a>
   <img alt="Zama FHEVM 0.14" src="https://img.shields.io/badge/Zama_FHEVM-0.14-FFD208">
   <img alt="Solidity 0.8.27" src="https://img.shields.io/badge/Solidity-0.8.27-363636?logo=solidity&logoColor=white">
   <img alt="TypeScript 5.9" src="https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white">
@@ -125,7 +125,7 @@ Optional view for unlocking. One shader draws a wall of 1,000,000 doors, one for
 
 | Contract | Address on BNB Smart Chain Testnet |
 | --- | --- |
-| Innerfold | [`0x7322486e7c3297E0f31c7bD668907cCfC68df7B3`](https://testnet.bscscan.com/address/0x7322486e7c3297E0f31c7bD668907cCfC68df7B3) |
+| Innerfold | [`0x84556534a9BB6FB59B95Ca392ca0222B6C3A3315`](https://testnet.bscscan.com/address/0x84556534a9BB6FB59B95Ca392ca0222B6C3A3315) |
 | Confidential test dollar by Zama | [`0xbD875FBC6048461f703691793049Da082CeF9e78`](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78) |
 | Test dollar by Zama | [`0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC`](https://testnet.bscscan.com/address/0xF468c93b4F9c5Fc72698d0674B7C5c61ceD124DC) |
 
@@ -167,7 +167,7 @@ Open http://localhost:5180/wallet?chain=local.
 <details>
 <summary><b>Deploy your own</b></summary>
 
-Set `innerfold` in `web/src/core/live.json` to `null`, open `/launch` and confirm the deployment in your wallet. Then write the new address to `live.json`. Deployment uses about 3.4 million gas.
+Set `innerfold` in `web/src/core/live.json` to `null`, open `/launch` and confirm the deployment in your wallet. Then write the new address to `live.json`. Deployment uses about 4 million gas.
 
 `FUEL_KEY` is optional. It is the private key of a wallet that only holds test BNB and sends 0.004 to each new passkey wallet.
 
