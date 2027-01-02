@@ -358,19 +358,30 @@ const jobs = {
     }
     await w.close();
   },
+  async relock() {
+    const w = await world();
+    const t = await w.tab();
+    await t.until('Wallet locked');
+    for (const [six, sum] of [
+      [REAL, '184,300'],
+      [FAKE, '$48'],
+      [REAL, '184,300'],
+    ]) {
+      await t.pin(six);
+      ok(`${sum} opens`, await t.until(sum));
+      // Lock while the lock screen is still fading out.
+      await t.tap('Lock', '.top');
+      await t.until('Wallet locked');
+      await wait(60);
+      ok(
+        'no digits are left after locking again',
+        (await t.p.$$eval('.dots [data-on="true"]', (x) => x.length)) === 0,
+      );
+    }
+    await w.close();
+  },
   async leavingDemo() {
     const w = await world();
-    for (const panel of ['Add money', 'Receive']) {
-      const t = await w.tab();
-      await t.until('Wallet locked');
-      await t.tap(panel);
-      await wait(300);
-      await t.tap('Connect your wallet');
-      ok(`leaving the demo from ${panel} shows sign in`, await t.until('Sign in', 3000));
-      await wait(300);
-      ok(`leaving the demo from ${panel}: no script errors`, !t.p.errors.length, t.p.errors);
-      await t.p.close();
-    }
     for (const panel of ['Add', 'Withdraw', 'Receive', 'Activity', 'Proof of funds', 'Settings']) {
       const t = await w.tab();
       await t.until('Wallet locked');
@@ -687,6 +698,7 @@ for (const k of [
   'phoneAlert',
   'idle',
   'leaving',
+  'relock',
   'leavingDemo',
   'update',
   'settings',

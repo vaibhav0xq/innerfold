@@ -135,6 +135,6 @@
   background: #0a0c11;
 }
 [data-theme='dark'] .lock-screen {
-  background-color: #060914;
-  background-image: url('/pictures/lock-night.webp');
+  --shade: #04060d;
+  --sun: #2c3f78;
 }

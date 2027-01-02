@@ -19,8 +19,8 @@ const Rail = createContext(false);
 export const InRail = Rail.Provider;
 
 const useFocus = () => {
-  const { view, gate } = useApp();
-  return !useContext(Rail) || view !== 'home' || gate === 'add';
+  const { view } = useApp();
+  return !useContext(Rail) || view !== 'home';
 };
 
 export function Sub({
@@ -173,7 +173,7 @@ export function Send({ onBack, onOut }: { onBack(): void; onOut(): void }) {
 }
 
 export function Add({ onBack }: { onBack(): void }) {
-  const { bank, opened, pin, run, doing, stage, show, error, phase } = useApp();
+  const { bank, pin, run, doing, stage, show, error } = useApp();
   const focus = useFocus();
   const [text, setText] = useState('');
   const [wallet, setWallet] = useState<Wallet | null>(null);
@@ -193,11 +193,7 @@ export function Add({ onBack }: { onBack(): void }) {
       <Done
         title={`${money(added)} added`}
         onBack={onBack}
-        text={
-          phase === 'open'
-            ? 'This deposit is public. Payments you make from here are private.'
-            : 'Unlock your wallet to see your new balance.'
-        }
+        text="This deposit is public. Payments you make from here are private."
       />
     );
   }
@@ -213,7 +209,7 @@ export function Add({ onBack }: { onBack(): void }) {
     if (!amount || tooMuch) return;
     void run('add', async (on) => {
       await bank.add(amount, on);
-      if (phase === 'open' && opened) show(await bank.open(pin, on));
+      show(await bank.open(pin, on));
       setAdded(amount);
     });
   };

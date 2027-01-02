@@ -746,6 +746,7 @@ li[data-open='true'] .avatar[data-tone='plain'],
   flex-direction: column;
 }
 .shell main {
+  position: relative;
   width: 100%;
 }
 .shell main[data-view='locked'] {
@@ -755,12 +756,48 @@ li[data-open='true'] .avatar[data-tone='plain'],
   padding: 0;
 }
 .lock-screen {
+  --shade: #a2a4b0;
+  --sun: #f4efe5;
+  position: relative;
   display: grid;
   place-items: center;
   padding: 28px 18px;
-  background: url('/pictures/lock-day.webp') center / cover #c9c6c4;
+  background: repeating-linear-gradient(
+    156deg,
+    var(--shade) 0 90px,
+    var(--sun) 130px 210px,
+    var(--shade) 250px
+  );
+}
+.lock-screen[data-leaving='true'] {
+  position: absolute;
+  z-index: 4;
+  inset: 0 0 auto;
+  animation: light-out 700ms cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
+@keyframes light-out {
+  25% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.sunlight {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.sunlight:not([data-on]) {
+  display: none;
+}
+.shell:has(main[data-view='locked']) .veil {
+  background: none;
 }
 .lock-screen .pane {
+  position: relative;
+  animation: card-in 420ms cubic-bezier(0.23, 1, 0.32, 1);
   width: min(404px, 100%);
   padding: 26px 26px 20px;
   border-radius: 26px;
@@ -787,26 +824,94 @@ li[data-open='true'] .avatar[data-tone='plain'],
   font-size: 15px;
   color: var(--soft);
 }
-.no-pin {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin-top: 16px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
 }
-.no-pin button {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  padding: 10px;
-  border-radius: 12px;
-  font-size: 15px;
-  font-weight: 500;
+.lock-screen[data-leaving='true'] .pane {
+  opacity: 0;
+  transform: scale(1.04);
+  transition:
+    opacity 220ms 120ms ease,
+    transform 340ms 60ms cubic-bezier(0.23, 1, 0.32, 1);
 }
-@media (hover: hover) {
-  .no-pin button:hover:not(:disabled) {
-    background: var(--wash);
+.lock-mark svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.shackle {
+  transform-origin: 16px 11px;
+  transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.lock-screen[data-leaving='true'] .shackle {
+  transform: translateY(-2.5px) rotate(24deg);
+}
+.unlock .dots i {
+  transition:
+    background-color 120ms ease,
+    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.unlock .dots i[data-on='true'] {
+  transform: scale(1.18);
+}
+.unlock [data-busy='true'] .dots i {
+  animation: wait-dot 1100ms ease-in-out infinite;
+}
+.unlock .dots i:nth-child(2) {
+  animation-delay: 90ms;
+}
+.unlock .dots i:nth-child(3) {
+  animation-delay: 180ms;
+}
+.unlock .dots i:nth-child(4) {
+  animation-delay: 270ms;
+}
+.unlock .dots i:nth-child(5) {
+  animation-delay: 360ms;
+}
+.unlock .dots i:nth-child(6) {
+  animation-delay: 450ms;
+}
+@keyframes wait-dot {
+  0%,
+  60%,
+  100% {
+    transform: none;
+  }
+  30% {
+    transform: translateY(-7px);
+  }
+}
+.unlock .keys button:not(.quiet) {
+  transition:
+    transform 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 140ms ease;
+}
+.unlock .keys button:is(:active, [data-lit]) {
+  transform: scale(0.94);
+  background: var(--accent);
+  color: var(--card);
+}
+.unlock .keys .quiet:active {
+  background: none;
+  color: var(--ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lock-screen .pane,
+  .unlock [data-busy='true'] .dots i {
+    animation: none;
+  }
+  .lock-screen[data-leaving='true'] {
+    animation-duration: 200ms;
+  }
+  .shackle,
+  .unlock .dots i,
+  .unlock .keys button {
+    transform: none !important;
   }
 }
 .unlock .lock-mark {
@@ -1495,34 +1600,8 @@ li[data-open='true'] .avatar[data-tone='plain'],
   .mini-alarm u {
     font-size: 12.5px;
   }
-  .mini-letter::before {
-    width: 136px;
-    margin-left: -68px;
-  }
-  .mini-letter strong {
-    font-size: 13px;
-  }
-  .mini-letter i {
-    width: 108px;
-  }
   .rail {
     position: static;
-  }
-  main:has(.unlock) .dash {
-    display: contents;
-  }
-  main:has(.unlock) .features {
-    order: 3;
-    margin: 0;
-  }
-  main:has(.unlock) .rail {
-    order: 2;
-  }
-  main:has(.unlock) .actions {
-    display: none;
-  }
-  main:has(.unlock) .hero-sum {
-    margin-bottom: -8px;
   }
   .moves {
     position: fixed;
@@ -1661,7 +1740,7 @@ li[data-open='true'] .avatar[data-tone='plain'],
   }
 }
 @media (max-width: 760px) {
-  .shell:has(.lock-screen) {
+  .shell:has(main[data-view='locked']) {
     padding-bottom: 0;
   }
 }

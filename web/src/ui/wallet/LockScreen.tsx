@@ -1,39 +1,68 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { short } from '../../core/money';
 import { useApp } from '../../state/app';
 import { Button, Progress, TextButton } from '../controls';
-import { Icon } from './Icon';
 import { Keypad } from './Keypad';
-import { Add, InRail, Receive } from './Moves';
+import { Sunlight } from './Sunlight';
 import { useDemoPins, useUnlock } from './useUnlock';
+
+const LEAVE = 750;
 
 /** Shown while the wallet is locked. Never mentions balances, fake PINs or alarms. */
 export function LockScreen() {
-  const { bank } = useApp();
-  return <div className="lock-screen">{bank && <LockCard />}</div>;
+  const { bank, phase, doing, theme } = useApp();
+  const open = phase === 'open';
+  const [digits, setDigits] = useState(0);
+  const [shown, setShown] = useState(!open);
+  // A new card for every lock, so digits of the last PIN never stay.
+  const [round, setRound] = useState(0);
+  const height = useRef(0);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return setShown(true);
+    const timer = window.setTimeout(() => setShown(false), LEAVE);
+    return () => clearTimeout(timer);
+  }, [open]);
+  useLayoutEffect(() => {
+    if (open) return () => setRound((r) => r + 1);
+    return undefined;
+  }, [open]);
+  useLayoutEffect(() => {
+    if (!open && box.current) height.current = box.current.offsetHeight;
+  });
+  const busy = doing === 'open';
+  const mood = useMemo(() => ({ digits, busy, leaving: open }), [digits, busy, open]);
+  if (open && !shown) return null;
+  // Stays for a moment after the PIN and fades out over the open wallet.
+  return (
+    <div
+      ref={box}
+      className="lock-screen"
+      data-leaving={open}
+      inert={open}
+      aria-hidden={open}
+      style={open ? { height: height.current } : undefined}
+    >
+      <Sunlight mood={mood} night={theme === 'dark'} />
+      {bank && <LockCard key={round} leaving={open} onDigits={setDigits} />}
+    </div>
+  );
 }
 
-function LockCard() {
-  const { bank, look, view, gate, setGate, doing, stage, error } = useApp();
+function LockCard({ leaving, onDigits }: { leaving: boolean; onDigits(count: number): void }) {
+  const { bank, look, view, setGate, doing, stage, error } = useApp();
   const { typed, shake } = useUnlock();
   const { demo, pins, changed, reset } = useDemoPins();
   if (!bank) return null;
-  if (gate === 'add' || gate === 'receive') {
-    const back = () => setGate('home');
-    return (
-      <section className="pane">
-        <header>
-          <h1>{gate === 'add' ? 'Add money' : 'Receive'}</h1>
-          <TextButton onClick={back}>Back</TextButton>
-        </header>
-        <InRail value>{gate === 'add' ? <Add onBack={back} /> : <Receive onBack={back} />}</InRail>
-      </section>
-    );
-  }
   return (
     <section className="pane unlock">
       <header>
         <span className="lock-mark">
-          <Icon name="lock" />
+          <svg width="22" height="24" viewBox="0 0 22 24" fill="none" aria-hidden="true">
+            <path className="shackle" d="M6 11V7.5a5 5 0 0110 0V11" />
+            <rect x="3.5" y="11" width="15" height="10.5" rx="2.5" />
+            <path className="keyhole" d="M11 15v2.6" />
+          </svg>
         </span>
         <h1>Wallet locked</h1>
         <p className="locked-who">
@@ -56,7 +85,12 @@ function LockCard() {
               <p data-bad={Boolean(error)}>{error ?? 'Enter your 6 digit PIN.'}</p>
             )}
           </div>
-          <Keypad onDone={typed} busy={Boolean(doing)} shake={shake} />
+          <Keypad
+            onDigits={onDigits}
+            onDone={typed}
+            busy={leaving || Boolean(doing)}
+            shake={shake}
+          />
         </>
       )}
       {demo && look !== 'vault' && (
@@ -72,16 +106,6 @@ function LockCard() {
           </button>
         </div>
       )}
-      <div className="no-pin" role="group" aria-label="Available without a PIN">
-        <button type="button" onClick={() => setGate('add')} disabled={Boolean(doing)}>
-          <Icon name="plus" />
-          Add money
-        </button>
-        <button type="button" onClick={() => setGate('receive')} disabled={Boolean(doing)}>
-          <Icon name="receive" />
-          Receive
-        </button>
-      </div>
     </section>
   );
 }

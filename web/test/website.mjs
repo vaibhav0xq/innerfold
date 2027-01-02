@@ -179,7 +179,7 @@ async function deep() {
       () =>
         location.pathname === '/wallet' &&
         Boolean(document.querySelector('.shell .unlock .keys')) &&
-        !document.querySelector('canvas'),
+        !document.querySelector('canvas.scene'),
       8000,
     ),
   );
@@ -206,7 +206,7 @@ async function deep() {
   ok(
     'it can be turned off again',
     await until(
-      () => !document.querySelector('canvas') && Boolean(document.querySelector('.shell')),
+      () => !document.querySelector('canvas.scene') && Boolean(document.querySelector('.shell')),
       3000,
     ),
   );
@@ -224,7 +224,7 @@ async function flat() {
   const { page, to, until, tap, near, html, tone, done } = await open('/?look=simple');
   ok(
     'no 3D is loaded in the simple look',
-    await page.evaluate(() => !document.querySelector('canvas')),
+    await page.evaluate(() => !document.querySelector('canvas.scene')),
   );
   ok(
     'the story is told in three photos',

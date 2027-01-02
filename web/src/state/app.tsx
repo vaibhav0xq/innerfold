@@ -31,7 +31,7 @@ import { Plain, type OnStage, type Opened, type Stage } from '../core/types';
 
 export type Look = 'vault' | 'simple';
 export type View = 'home' | 'activity' | 'proof' | 'security' | 'add' | 'send' | 'receive' | 'out';
-export type Gate = 'home' | 'pin' | 'add' | 'receive';
+export type Gate = 'home' | 'pin';
 export type Phase = 'checking' | 'join' | 'locked' | 'open';
 export type Path = '/' | '/pay' | '/wallet' | '/try' | '/letter' | '/watch' | '/how' | '/launch';
 

@@ -362,7 +362,10 @@ const jobs = {
         (await s.inWallet('Rover', (w) => w.chain === '0x7a69')),
       await s.text(),
     );
-    await s.tap('Add money');
+    await pin('274951');
+    await s.until('Balance');
+    await wait(900);
+    await s.tap('Add');
     await s.inWallet('Rover', (w) => {
       w.shares = [];
     });

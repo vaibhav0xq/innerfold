@@ -172,9 +172,8 @@ export function Shell() {
       {out && path === '/wallet' && <SignIn />}
       <DemoBar />
       <main id="content" data-view={open ? here : 'locked'} inert={out}>
-        {!open ? (
-          <LockScreen />
-        ) : here === 'home' ? (
+        <LockScreen key="lock" />
+        {!open ? null : here === 'home' ? (
           <>
             <Dashboard />
             <Rail />

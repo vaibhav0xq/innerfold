@@ -198,13 +198,23 @@ if (how === 'wallet') {
       (!/fake|decoy|alarm|balance|\$/i.test(await text(p)) && !(await p.$('.top nav, .demo-bar'))),
     await text(p),
   );
-  await tap(p, 'Add money');
+  ok(
+    'lock screen only unlocks',
+    !(await p.evaluate(() =>
+      [...document.querySelectorAll('button')].some((b) => /^(Add|Receive)/.test(b.textContent)),
+    )),
+  );
+  await unlock(p);
+  await pin(p, REAL);
+  ok('a new account opens with $0', await until(p, 'Balance $0'), await text(p));
+  await tap(p, 'Add');
   await tap(p, 'Get 10,000');
   ok('test dollars arrive', await until(p, 'balance: $10,000'), await text(p));
   await fill(p, '.big input', '5000');
   await go(p);
-  ok('adds $5,000 without opening', await until(p, '$5,000 added'), await text(p));
+  ok('adds $5,000', await until(p, '$5,000 added'), await text(p));
   await tap(p, 'Done');
+  await tap(p, 'Lock');
   const w = await open(watch);
   ok('trusted person sees all quiet', await until(w, 'No alerts'), await text(w));
   await unlock(p);
@@ -343,13 +353,17 @@ if (how === 'wallet') {
   await join(page);
   await tap(page, 'Create account');
   ok('a fingerprint makes an account', await until(page, 'Wallet locked'), await text(page));
-  await tap(page, 'Add money');
+  await unlock(page);
+  await pin(page, REAL);
+  await until(page, 'Balance $0');
+  await tap(page, 'Add');
   await tap(page, 'Get 10,000');
   await until(page, 'balance: $10,000');
   await fill(page, '.big input', '800');
   await go(page);
   ok('adds $800 with no wallet window at all', await until(page, '$800 added'), await text(page));
   await tap(page, 'Done');
+  await tap(page, 'Lock');
   await unlock(page);
   await pin(page, REAL);
   ok('opens it', await until(page, 'Balance $800'), await text(page));
