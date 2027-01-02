@@ -132,3 +132,6 @@
 [data-theme='dark'] .picked-who {
   background: #20242e;
 }
+[data-theme='dark'] .alone {
+  background: #0a0c11;
+}

@@ -54,6 +54,9 @@
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
+.letterhead .claim :is(span, strong) {
+  white-space: nowrap;
+}
 .letterhead .claim strong {
   font-weight: 600;
   color: var(--blue);

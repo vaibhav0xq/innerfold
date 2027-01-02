@@ -179,11 +179,11 @@ export function Add({ onBack }: { onBack(): void }) {
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const [added, setAdded] = useState<bigint | null>(null);
   const amount = parse(text);
-  const load = () =>
-    bank!
-      .wallet()
-      .then(setWallet)
-      .catch(() => setWallet({ dollars: 0n, fuel: true }));
+  const load = async () => {
+    // Signing out clears the bank while this panel is still open.
+    if (!bank) return;
+    setWallet(await bank.wallet().catch(() => ({ dollars: 0n, fuel: true })));
+  };
   useEffect(() => {
     void load();
   }, [bank]); // eslint-disable-line react-hooks/exhaustive-deps

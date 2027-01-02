@@ -358,6 +358,36 @@ const jobs = {
     }
     await w.close();
   },
+  async leavingDemo() {
+    const w = await world();
+    for (const panel of ['Add money', 'Receive']) {
+      const t = await w.tab();
+      await t.until('Enter PIN');
+      await t.tap(panel);
+      await wait(300);
+      await t.tap('Connect your wallet');
+      ok(`leaving the demo from ${panel} shows sign in`, await t.until('Sign in', 3000));
+      await wait(300);
+      ok(`leaving the demo from ${panel}: no script errors`, !t.p.errors.length, t.p.errors);
+      await t.p.close();
+    }
+    for (const panel of ['Add', 'Withdraw', 'Receive', 'Activity', 'Proof of funds', 'Settings']) {
+      const t = await w.tab();
+      await t.until('Enter PIN');
+      await t.pin(REAL);
+      await t.until('184,300');
+      await t.tap(panel);
+      await wait(250);
+      if (panel === 'Activity')
+        await t.p.evaluate(() => document.querySelector('[aria-label="Public view"]').click());
+      await t.tap('Connect your wallet');
+      ok(`leaving an open demo from ${panel} shows sign in`, await t.until('Sign in', 3000));
+      await wait(300);
+      ok(`leaving an open demo from ${panel}: no script errors`, !t.p.errors.length, t.p.errors);
+      await t.p.close();
+    }
+    await w.close();
+  },
   async settings() {
     const w = await world(),
       t = await w.tab();
@@ -639,6 +669,7 @@ for (const k of [
   'phoneAlert',
   'idle',
   'leaving',
+  'leavingDemo',
   'settings',
   'payLink',
   'clues',

@@ -249,7 +249,7 @@ if (how === 'wallet') {
   await fill(p, '.big input', '1000');
   await go(p);
   ok('writes a letter', await until(p, 'Letter ready'), await text(p));
-  const letter = await p.$eval('a.open', (a) => a.href);
+  const letter = await p.$eval('a.open-letter', (a) => a.href);
   const l = await open(letter);
   ok(
     'letter confirms $1,000 and not more',

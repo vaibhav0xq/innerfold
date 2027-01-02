@@ -737,7 +737,15 @@ li[data-open='true'] .avatar[data-tone='plain'],
   font-size: 15px;
   text-align: center;
 }
-.pane .done {
+.pane .address {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--card);
+  font-size: 13px;
+  text-wrap: balance;
+}
+.shell .pane .done {
+  gap: 12px;
   align-items: center;
   padding: 34px 0 6px;
   text-align: center;
@@ -1186,7 +1194,15 @@ li[data-open='true'] .avatar[data-tone='plain'],
   margin: 12px 0 0;
 }
 .shell .page .sub {
+  gap: 14px;
   max-width: 460px;
+  margin: 0 auto;
+}
+.shell .page .sub > h1 {
+  margin-bottom: 0;
+}
+.pane .sub {
+  gap: 14px;
 }
 .shell .page .keypad {
   margin-top: 10px;
@@ -1204,6 +1220,23 @@ li[data-open='true'] .avatar[data-tone='plain'],
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   align-items: start;
   gap: 0 72px;
+}
+.share {
+  display: grid;
+  gap: 12px;
+}
+.share a {
+  text-decoration: none;
+}
+.share .hint {
+  margin-top: 6px;
+}
+.shell .proof > .goback {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.shell .proof.ready .preview {
+  grid-row: 3 / span 3;
 }
 .shell .proof > h1 {
   grid-column: 1 / -1;
@@ -1622,7 +1655,8 @@ li[data-open='true'] .avatar[data-tone='plain'],
     grid-column: 1 !important;
     margin: 0 !important;
   }
-  .shell .preview {
+  .shell .preview,
+  .shell .proof.ready .preview {
     grid-row: auto;
   }
   .find {

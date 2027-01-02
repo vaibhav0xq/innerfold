@@ -147,22 +147,32 @@ export function Progress({
   );
 }
 
-export function Copy({ text, children = 'Copy' }: { text: string; children?: ReactNode }) {
-  const [done, setDone] = useState(false);
+export function Copy({
+  text,
+  main = false,
+  children = 'Copy',
+}: {
+  text: string;
+  main?: boolean;
+  children?: ReactNode;
+}) {
+  const [done, setDone] = useState<'Copied' | 'Select the text to copy it' | null>(null);
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
   return (
     <Button
-      tone="line"
-      onClick={() => {
-        void navigator.clipboard.writeText(text).then(() => {
-          setDone(true);
-          clearTimeout(timer.current);
-          timer.current = window.setTimeout(() => setDone(false), 1600);
-        });
+      tone={main ? undefined : 'line'}
+      onClick={async () => {
+        const ok = await navigator.clipboard.writeText(text).then(
+          () => true,
+          () => false,
+        );
+        setDone(ok ? 'Copied' : 'Select the text to copy it');
+        clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => setDone(null), ok ? 1600 : 4000);
       }}
     >
-      {done ? 'Copied' : children}
+      {done ?? children}
     </Button>
   );
 }

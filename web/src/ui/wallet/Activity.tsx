@@ -60,7 +60,7 @@ function Sealed() {
   const [lines, setLines] = useState<Outside[] | null>(null);
   useEffect(() => {
     let gone = false;
-    void bank!.outside().then((l) => {
+    void bank?.outside().then((l) => {
       if (!gone) setLines(l);
     });
     return () => {

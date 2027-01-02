@@ -1,30 +1,50 @@
 import { useState, type FormEvent } from 'react';
 import { money, parse, when } from '../../core/money';
 import { useApp } from '../../state/app';
-import { Arrow, Button, Copy, Field, Progress } from '../controls';
+import { Back, Button, Copy, Field, Progress } from '../controls';
 import { LetterPaper } from '../LetterPaper';
-import { Sub } from './Moves';
 
 export function Proof() {
   const { bank, opened, pin, run, doing, stage, show, error } = useApp();
   const [text, setText] = useState('');
-  const [link, setLink] = useState<{ url: string; amount: bigint } | null>(null);
+  const [link, setLink] = useState<{ url: string; amount: bigint; time: number } | null>(null);
   if (!bank || !opened) return null;
   const amount = parse(text);
   const tooMuch = amount !== null && amount > opened.money;
   if (link) {
     return (
-      <Sub title="Letter ready" onBack={() => setLink(null)}>
+      <div className="sheet proof ready">
+        <button type="button" className="goback" onClick={() => setLink(null)} aria-label="Go back">
+          <Back />
+        </button>
+        <h1>Letter ready</h1>
         <p className="lead">
-          Confirms a balance of at least {money(link.amount)}. Anyone with this link can read it.
+          It confirms a balance of at least {money(link.amount)}. Send the link to the person who
+          asked for it.
         </p>
-        <p className="link">{link.url.replace(/^https?:\/\//, '')}</p>
-        <Copy text={link.url}>Copy link</Copy>
-        <a className="open" href={link.url} target="_blank" rel="noreferrer">
-          Open letter
-          <Arrow />
-        </a>
-      </Sub>
+        <div className="share">
+          <p className="link">{link.url.replace(/^https?:\/\//, '')}</p>
+          <Copy text={link.url} main>
+            Copy link
+          </Copy>
+          <a className="btn line wide open-letter" href={link.url} target="_blank" rel="noreferrer">
+            <span>Open letter</span>
+          </a>
+          <p className="hint">
+            Anyone with the link can read the letter. Your exact balance is not in it. You can find
+            it again under Your letters.
+          </p>
+        </div>
+        <div className="preview" aria-hidden="true">
+          <LetterPaper
+            me={bank.me}
+            amount={link.amount}
+            time={link.time}
+            demo={bank.kind === 'demo'}
+            made
+          />
+        </div>
+      </div>
     );
   }
   const letters = opened.entries.filter((e) => e.kind === 'letter');
@@ -34,7 +54,8 @@ export function Proof() {
     void run('letter', async (on) => {
       const made = await bank.letter(pin, amount, on);
       show(made.opened);
-      setLink({ url: made.link, amount });
+      const entry = made.opened.entries.find((e) => e.link === made.link);
+      setLink({ url: made.link, amount, time: entry?.time ?? Date.now() });
       setText('');
     });
   };
