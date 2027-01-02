@@ -311,7 +311,7 @@ async function story(): Promise<Saved> {
     r.add(address, usd(400_000), [address, address, address, address], 0);
   }
   at(26, 11);
-  r.create(DEMO_ME, [me, fake, 9_000_001], [1, 0], DEMO_ME, START_LIMIT);
+  r.create(DEMO_ME, [me, fake, 9_000_001], [1, 0], DEMO_ME);
   r.add(DEMO_ME, usd(120_000), [p.Meera!, DEMO_ME, p.Laptop!, p.Coffee!], 1);
   const { key, fakeKey } = r.visit(DEMO_ME, {
     to: [p.Nina!, p.Coffee!, p.Arjun!, p.Meera!],
@@ -407,6 +407,8 @@ async function story(): Promise<Saved> {
     ...pay,
     note: noise(),
   });
+  // Set last, because the history has larger payments.
+  world.accounts[DEMO_ME.toLowerCase()]!.limit = START_LIMIT;
   world.accounts[DEMO_ME.toLowerCase()]!.guard = '0x0000000000000000000000000000000000000000';
   return { world, dollars: usd(25_000), ahead: 0, sealed: [] };
 }

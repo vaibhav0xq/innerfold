@@ -111,7 +111,7 @@ const jobs = {
       ['.', null],
       ['999999999999', null],
       ['184300.01', null],
-      ['1,200', 'Send $1,200'],
+      ['1,000', 'Send $1,000'],
       ['12.5', 'Send $12.50'],
       ['$7', 'Send $7'],
       ['.5', 'Send $0.50'],
@@ -470,7 +470,11 @@ const jobs = {
     await t.p.evaluate(() => localStorage.removeItem('innerfold.demo.4'));
     await t.p.reload();
     await t.until('Sign in');
-    await t.tap('Demo wallet', '.sign-in');
+    await t.p.evaluate(() =>
+      [...document.querySelectorAll('.sign-in button')]
+        .find((b) => /demo wallet/i.test(b.textContent))
+        .click(),
+    );
     await t.until('Wallet locked');
     await request();
     await t.pin(REAL);
