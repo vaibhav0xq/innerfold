@@ -388,6 +388,24 @@ const jobs = {
     }
     await w.close();
   },
+  async update() {
+    const w = await world();
+    const t = await w.tab('/how');
+    let blocked = 0;
+    let loads = 0;
+    t.p.on('load', () => loads++);
+    await t.p.setRequestInterception(true);
+    t.p.on('request', (r) => {
+      if (/assets\/journey.*\.js/.test(r.url()) && !blocked++)
+        return r.respond({ status: 404, contentType: 'text/plain', body: 'Not found' });
+      return r.continue();
+    });
+    await t.p.goto(`${url}/?look=vault`);
+    for (let i = 0; i < 120 && (loads < 2 || blocked < 2); i++) await wait(100);
+    ok('a tab from before an update reloads once', blocked > 1 && loads === 2, [blocked, loads]);
+    ok('and then shows the page', await t.until('The wallet', 5000));
+    await w.close();
+  },
   async settings() {
     const w = await world(),
       t = await w.tab();
@@ -670,6 +688,7 @@ for (const k of [
   'idle',
   'leaving',
   'leavingDemo',
+  'update',
   'settings',
   'payLink',
   'clues',

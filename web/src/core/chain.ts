@@ -538,6 +538,8 @@ export function plain(e: unknown): Error {
     return new Plain(`The network said no. ${e.shortMessage}`);
   }
   const text = e instanceof Error ? e.message : String(e);
+  if (/dynamically imported module|importing a module|encryption worker stopped/i.test(text))
+    return new Plain('Encryption did not load. Reload this page and try again.');
   if (/reject|denied|cancel/i.test(text)) return new Plain('Request cancelled in your wallet.');
   return e instanceof Error ? e : new Error(text);
 }
