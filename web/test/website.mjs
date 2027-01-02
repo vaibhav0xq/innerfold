@@ -201,7 +201,7 @@ async function deep() {
       15000,
     ),
   );
-  await tap('Back to home');
+  await tap('Back');
   await tap('3D vault', '.top');
   ok(
     'it can be turned off again',

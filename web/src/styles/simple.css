@@ -803,6 +803,24 @@ li[data-open='true'] .avatar[data-tone='plain'],
   border-radius: 26px;
   box-shadow: 0 30px 90px rgb(13 14 18 / 0.42);
 }
+.pay-card > h1,
+.pay-card > .lead {
+  text-align: center;
+}
+.pay-card > .lead {
+  margin: 6px 0 16px;
+}
+.pay-card form {
+  display: grid;
+  gap: 12px;
+}
+.pay-card form .text {
+  justify-self: center;
+}
+.pay-card form > .hint,
+.pay-card .foot .hint {
+  text-align: center;
+}
 .lock-screen h1 {
   font-size: 23px;
   font-weight: 560;
@@ -1216,6 +1234,7 @@ li[data-open='true'] .avatar[data-tone='plain'],
 }
 .letter-done {
   display: grid;
+  align-content: start;
   justify-items: center;
   gap: 12px;
   width: min(440px, 100%);

@@ -27,7 +27,7 @@ export function Unlock() {
       progress={
         doing === 'open' && <Progress stage={stage} asks={bank!.asks} wallet={bank!.walletName} />
       }
-      extra={<TextButton onClick={() => setGate('home')}>Back to home</TextButton>}
+      extra={<TextButton onClick={() => setGate('home')}>Back</TextButton>}
     />
   );
 }

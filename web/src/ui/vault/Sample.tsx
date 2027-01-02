@@ -11,7 +11,7 @@ export function Sample() {
           <p className="lead">
             Demo PINs: real <b>258013</b>, fake <b>111111</b>
           </p>
-          <span className="text">Back to home</span>
+          <span className="text">Back</span>
         </div>
         <div className="sign plate">
           <Counter value="25801" />

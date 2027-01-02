@@ -94,7 +94,9 @@ const here = (): Path => {
   if (/^\/start\/*$/.test(location.pathname))
     history.replaceState(null, '', `/wallet${location.search}${location.hash}`);
   const p = (location.pathname.replace(/\/+$/, '') || '/') as Path;
-  return PATHS.includes(p) ? p : '/';
+  if (PATHS.includes(p)) return p;
+  history.replaceState(null, '', '/');
+  return '/';
 };
 
 function firstWalletLook(): Look {
