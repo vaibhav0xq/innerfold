@@ -72,23 +72,6 @@ const simple = async () => {
   await clock(p);
   await wait(300);
   await shot(p, 'pin0');
-  // Places of the keys and dots on the screen, used to type on the phone in the 3D scene.
-  const places = await p.evaluate(() => {
-    const box = (e) => {
-      const r = e.getBoundingClientRect();
-      return [r.x, r.y, r.width, r.height].map((n) => Math.round(n * 10) / 10);
-    };
-    return {
-      keys: Object.fromEntries(
-        [...document.querySelectorAll('.keypad button')].map((b) => [
-          b.textContent.trim() || b.getAttribute('aria-label'),
-          box(b),
-        ]),
-      ),
-      dots: box(document.querySelector('.unlock .dots')),
-    };
-  });
-  fs.writeFileSync('src/journey/keys.json', JSON.stringify(places, null, 2) + '\n');
   for (let i = 1; i <= 5; i++) {
     await p.keyboard.press('1');
     await wait(80);
@@ -112,7 +95,7 @@ const money = async (pin, want, name) => {
   await type(p, pin);
   await sum(p, want);
   await clock(p);
-  await wait(1500);
+  await wait(400);
   await shot(p, name);
   await p.close();
 };
@@ -162,7 +145,6 @@ await Promise.all(
     simple(),
     money('258013', '$184,300', 'real'),
     money('111111', '$48', 'fake'),
-    money('640275', 'Empty', 'empty'),
     deep(),
     red(),
   ].map((x) => x.catch((e) => console.log('FAILED', e.message.split('\n')[0]))),

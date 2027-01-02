@@ -1,24 +1,7 @@
 export const intro = {
   title: 'The wallet with a fake PIN',
-  text: 'If someone forces you to unlock your wallet, enter your fake PIN. It opens a decoy account with a small balance.',
-  more: 'Your real balance stays encrypted.',
+  text: 'If someone forces you to unlock your wallet, enter your fake PIN. It opens a decoy account with a small balance. Your real balance stays encrypted.',
 };
-
-/** How the robbery on the first screen ends, by the PIN that was entered. */
-export const endings = {
-  fake: {
-    title: 'They leave with $48',
-    text: 'Your fake PIN opened the decoy account. Nothing on the screen or the blockchain shows that another one exists.',
-  },
-  real: {
-    title: 'They get $1,000, not $184,300',
-    text: 'Your real PIN pays out up to your daily limit. Raising the limit takes 3 days and you can cancel it at any time.',
-  },
-  empty: {
-    title: 'They see an empty account',
-    text: 'Any other PIN opens an empty account. There is no error message, so they cannot tell that it was wrong.',
-  },
-} as const;
 
 export interface Line {
   from: number;
@@ -47,16 +30,16 @@ export const story: Line[] = [
     text: 'Your decoy account has its own payment history.',
   },
   {
-    from: 3.45,
-    to: 4.7,
+    from: 3.65,
+    to: 4.75,
     title: 'Your real account stays hidden',
     text: 'Only your real PIN opens it.',
   },
   {
     from: 5.3,
     to: 6.85,
-    title: '55 years to try every PIN',
-    text: 'There are one million PINs and the contract allows 50 tries a day.',
+    title: 'One million PINs, no error message',
+    text: 'Your wallet never says that a PIN is wrong.',
     light: true,
   },
   {
@@ -111,30 +94,6 @@ export const night: Line[] = [
     light: true,
   },
 ];
-export const tries = {
-  title: 'What a robber can try',
-  list: [
-    {
-      try: 'Look you up on the blockchain',
-      get: 'Your balance is encrypted. Both PINs look identical there.',
-    },
-    {
-      try: 'Guess your PIN',
-      get: 'The contract allows 50 tries a day. Trying all one million PINs takes almost 55 years.',
-    },
-    { try: 'Take your phone', get: 'It stores no PIN and no balance.' },
-    { try: 'Demand another PIN', get: 'Give them your second fake PIN.' },
-    {
-      try: 'Force out your real PIN',
-      get: 'They get up to your daily limit. $1,000 is the default and you can lower it to $0.',
-    },
-    {
-      try: 'Raise your daily limit',
-      get: 'It takes 3 days. You can cancel it from your wallet, even if they changed your PIN.',
-    },
-  ],
-} as const;
-
 export const closing = 'Try it with demo funds';
 
 export const film: { title: string; text: string }[] = [
@@ -180,8 +139,8 @@ export const attacks = {
 
 export const boxes: { title: string; text: string }[] = [
   {
-    title: '55 years to try every PIN',
-    text: 'There are one million PINs and the contract allows 50 tries a day.',
+    title: 'One million PINs, no error message',
+    text: 'Your wallet never says that a PIN is wrong.',
   },
   { title: 'Real account', text: 'Opens with your real PIN and holds your main balance.' },
   { title: 'Decoy account', text: 'Opens with your fake PIN and holds an amount you choose.' },

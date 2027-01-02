@@ -78,35 +78,6 @@ const says = (where, text) =>
     x.textContent.includes(text),
   );
 
-/** The robbery on the first screen, once per ending. */
-async function plays(page, until) {
-  const title = () => page.evaluate(() => document.querySelector('.ending h2')?.ariaLabel ?? '');
-  const again = async () => {
-    await page.evaluate(() => document.querySelector('.again').click());
-    await until(() => !document.querySelector('.ending h2'), 2000);
-  };
-  ok(
-    'a robber asks for the wallet',
-    await until(() => document.querySelector('.robber-says').dataset.on === 'true', 6000),
-  );
-  for (const [i, want] of [
-    [0, 'They leave with $48'],
-    [1, 'They get $1,000, not $184,300'],
-    [2, 'They see an empty account'],
-  ]) {
-    await page.evaluate((i) => document.querySelectorAll('.plates button')[i].click(), i);
-    await until((w) => document.querySelector('.ending h2')?.ariaLabel === w, 4000, want);
-    ok(`PIN ${i + 1} ends with: ${want}`, (await title()) === want, await title());
-    await again();
-  }
-  await page.keyboard.type('123456', { delay: 60 });
-  ok(
-    'a PIN can be typed on the keyboard',
-    await until(() => document.querySelector('.ending h2')?.ariaLabel?.includes('empty'), 4000),
-  );
-  await again();
-}
-
 async function deep() {
   const { page, to, until, tap, tone, done } = await open('/?look=vault&inspect');
   const at = (place, p) =>
@@ -119,27 +90,6 @@ async function deep() {
       place,
       p,
     );
-  await until(() => document.documentElement.dataset.ready === 'yes', 30000);
-  await plays(page, until);
-  await until(() => window.__journey.hold === 1, 3000);
-  const keys = await page.evaluate(() => {
-    const found = {};
-    for (let y = 0; y < innerHeight; y += 6)
-      for (let x = 0; x < innerWidth; x += 6) {
-        const k = window.__journey.keyAt(x, y);
-        if (k) (found[k] ??= []).push([x, y]);
-      }
-    return Object.fromEntries(Object.entries(found).map(([k, l]) => [k, l[l.length >> 1]]));
-  });
-  ok('the phone in the scene has all 12 keys', Object.keys(keys).length === 12, Object.keys(keys));
-  for (let i = 0; i < 6; i++) {
-    await page.mouse.click(...(keys[1] ?? [0, 0]));
-    await new Promise((r) => setTimeout(r, 60));
-  }
-  ok(
-    'a PIN can be typed on the phone in the scene',
-    await until(() => document.querySelector('.ending h2')?.ariaLabel?.includes('$48'), 4000),
-  );
   ok(
     'the title is there before the 3D world',
     (await page.evaluate(() =>
@@ -155,7 +105,7 @@ async function deep() {
     [2.2, 'Enter your fake PIN'],
     [2.95, 'They see a $48 balance'],
     [4.2, 'Your real account stays hidden'],
-    [6.2, '55 years'],
+    [6.2, 'One million PINs'],
     [8.2, 'You fund the decoy account'],
     [11, 'shows an empty account'],
   ]) {
@@ -272,7 +222,6 @@ async function deep() {
 
 async function flat() {
   const { page, to, until, tap, near, html, tone, done } = await open('/?look=simple');
-  await plays(page, until);
   ok(
     'no 3D is loaded in the simple look',
     await page.evaluate(() => !document.querySelector('canvas.scene')),

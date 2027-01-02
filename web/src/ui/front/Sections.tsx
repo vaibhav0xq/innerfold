@@ -5,8 +5,7 @@ import { Button, TextButton } from '../controls';
 import { Words } from './Words';
 import { useLookHere } from '../site/useLookHere';
 import { LOOKS } from '../site/SiteHeader';
-import { Still } from './Pictures';
-import { Ways } from './Ways';
+import { Still, Ways } from './Pictures';
 import { attacks, facts, marks, more, questions, statement, steps } from './story';
 
 function useSeen<T extends Element>(ratio = 0.5) {

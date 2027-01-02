@@ -12,8 +12,6 @@ export function makeMaterials(
 export function tray(m: M, number: string): THREE.Group;
 export function fortune(m: M): THREE.Group;
 export function change(m: M): THREE.Group;
-export function loot(m: M): THREE.Group;
-export function plate(): THREE.Mesh;
 export function phone(screen: THREE.Texture | null, glow?: number): THREE.Group;
 export function sheet(
   w: number,

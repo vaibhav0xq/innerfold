@@ -1,9 +1,34 @@
-import { useEffect, useRef, useState } from 'react';
-import type { Act } from '../../journey/journey';
-import { Holdup, type Stage } from './Holdup';
-import { film } from './story';
+import { useApp } from '../../state/app';
+import { Button } from '../controls';
+import { film, intro } from './story';
 
 const TALL = '(max-aspect-ratio: 23/20), (max-width: 899px)';
+
+export function Ways() {
+  const { go } = useApp();
+  return (
+    <div className="ways">
+      <Button onClick={() => go('/wallet')}>Open wallet</Button>
+      <Button tone="plain" onClick={() => go('/try')}>
+        Try the demo
+      </Button>
+    </div>
+  );
+}
+
+export function Title() {
+  return (
+    <>
+      <h1 id="title">
+        <span>The wallet </span>
+        <span>with a </span>
+        <span>fake PIN</span>
+      </h1>
+      <p>{intro.text}</p>
+      <Ways />
+    </>
+  );
+}
 
 export function Still({ name, alt, first }: { name: string; alt: string; first?: boolean }) {
   return (
@@ -19,52 +44,25 @@ export function Still({ name, alt, first }: { name: string; alt: string; first?:
   );
 }
 
-const SCENES: Record<Act, string> = {
-  calm: 'A table in the sun that falls through a window blind. On it a phone that shows $184,300 and a deposit box full of money with the number 258 013.',
-  ask: 'The shadow of a man in a cap falls over the table. The phone asks for a PIN.',
-  fake: 'The phone shows $48. The box with the number 111 111 holds two notes and a few coins.',
-  real: 'The shadow of an arm reaches for the full box. The phone shows $184,300.',
-  empty: 'The phone shows an empty account and the box is empty.',
-  gone: '',
-};
+const TABLE =
+  'A table in the sun that falls through a window blind. On it a phone that shows $184,300 and a deposit box full of money with the number 258 013.';
 
 const STILLS = [
-  ['shadow', 'The shadow of a person falls over the phone and the box'],
+  ['near', 'A phone that shows $184,300 next to a deposit box full of money'],
   ['typing', 'The phone asks for a PIN and six digits are typed'],
   ['small', 'The phone shows $48 and the box holds two notes and a few coins'],
 ] as const;
 
 export function Pictures() {
-  const [act, setAct] = useState<Act>('calm');
-  const [stage] = useState<Stage>(() => ({
-    direct: (next) => setAct((now) => (next === 'gone' ? now : next)),
-    keyAt: () => null,
-  }));
-  const top = useRef<HTMLElement>(null);
-  const [seen, setSeen] = useState(true);
-  const [loaded, setLoaded] = useState(false);
-  useEffect(() => {
-    const eye = new IntersectionObserver(([e]) => setSeen(e!.isIntersecting), { threshold: 0.4 });
-    eye.observe(top.current!);
-    const t = setTimeout(() => setLoaded(true), 700);
-    return () => {
-      eye.disconnect();
-      clearTimeout(t);
-    };
-  }, []);
   return (
     <>
-      <section className="film flat play" ref={top} aria-labelledby="title" data-top="sun">
+      <section className="film flat" aria-labelledby="title" data-top="sun">
         <div className="set">
-          <Still name="hero-calm" alt={SCENES.calm} first />
-          {loaded &&
-            (['ask', 'fake', 'real', 'empty'] as const).map((a) => (
-              <div key={a} className="other" data-on={act === a} aria-hidden={act !== a}>
-                <Still name={`hero-${a}`} alt={SCENES[a]} first />
-              </div>
-            ))}
+          <Still name="table" alt={TABLE} first />
           <div className="says">
-            <Holdup stage={stage} on={seen} ready={loaded} />
+            <div className="say first" data-on>
+              <Title />
+            </div>
           </div>
         </div>
       </section>

@@ -1,23 +1,16 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Journey, Window } from '../../journey/journey';
-import { Holdup } from './Holdup';
-import { Ways } from './Ways';
-import { closing, night, story, type Line } from './story';
+import { Ways } from './Pictures';
+import { closing, intro, night, story, type Line } from './story';
 import { Words } from './Words';
 
 const SCREENS: Record<Window, number> = { story: 11.4, night: 7.2, end: 1.7 };
 interface Now {
-  stage: Journey | null;
   open: boolean;
   share: number;
   at: Record<Window, number>;
 }
-const Context = createContext<Now>({
-  stage: null,
-  open: false,
-  share: 0,
-  at: { story: 0, night: -1, end: -1 },
-});
+const Context = createContext<Now>({ open: false, share: 0, at: { story: 0, night: -1, end: -1 } });
 
 const lineAt = (lines: Line[], p: number) => lines.findIndex((l) => p >= l.from && p < l.to);
 
@@ -46,7 +39,6 @@ function rehearse(): () => void {
 
 export function World({ children }: { children: ReactNode }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [stage, setStage] = useState<Journey | null>(null);
   const [open, setOpen] = useState(false);
   const [share, setShare] = useState(0);
   const [at, setAt] = useState<Now['at']>({ story: 0, night: -1, end: -1 });
@@ -71,7 +63,7 @@ export function World({ children }: { children: ReactNode }) {
         }
       }
       journey?.rest(!seen);
-      const lines = `${lineAt(story, next.story)} ${lineAt(night, next.night)} ${next.end > -0.4} ${next.story > 3.9} ${next.story < 0.02} ${next.story < 0.3}`;
+      const lines = `${lineAt(story, next.story)} ${lineAt(night, next.night)} ${next.end > -0.4} ${next.story > 3.9} ${next.story < 0.02}`;
       if (lines !== said) {
         said = lines;
         setAt(next);
@@ -98,7 +90,6 @@ export function World({ children }: { children: ReactNode }) {
       });
       if (gone) return made.dispose();
       journey = made;
-      setStage(made);
       read();
       made.open();
       setOpen(true);
@@ -119,12 +110,11 @@ export function World({ children }: { children: ReactNode }) {
       window.removeEventListener('resize', scrolled);
       document.removeEventListener('visibilitychange', hidden);
       journey?.dispose();
-      setStage(null);
       delete document.documentElement.dataset.ready;
     };
   }, []);
   return (
-    <Context value={{ stage, open, share, at }}>
+    <Context value={{ open, share, at }}>
       <canvas className="world" ref={canvas} data-open={open} aria-hidden="true" />
       {children}
     </Context>
@@ -156,8 +146,9 @@ const Says = ({ lines, now }: { lines: Line[]; now: number }) => (
 );
 
 export function Story() {
-  const { stage, open, share, at } = useContext(Context);
+  const { open, share, at } = useContext(Context);
   const now = lineAt(story, at.story);
+  const first = at.story < 0.55;
   const dark = !open || at.story > 3.9;
   const tone = useTop(dark ? 'night' : 'sun');
   return (
@@ -171,7 +162,11 @@ export function Story() {
       <i className="anchor" id="how" style={{ top: '350svh' }} />
       <div className="set" data-shade={at.story > 5} data-wall={at.story > 1.6}>
         <div className="says">
-          <Holdup stage={stage} on={at.story < 0.3} ready={open} />
+          <div className="say first" data-on={first} data-light={!open} inert={!first}>
+            <Words as="h1" id="title" text={intro.title} on={first} />
+            <p>{intro.text}</p>
+            <Ways />
+          </div>
           <Says lines={story} now={now} />
         </div>
         <i className="load" data-done={open} style={{ transform: `scaleX(${share})` }} />

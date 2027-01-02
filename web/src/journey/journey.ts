@@ -4,7 +4,6 @@ import { clamp, mix, part } from '../scene/motion';
 import { doorFragment, doorVertex, wallFragment, wallVertex } from '../scene/shaders';
 import { digitTexture, noiseTexture, prints } from '../scene/textures';
 import { Gobo } from './gobo';
-import { Screen } from './screen';
 import {
   PHONE,
   TRAY,
@@ -14,10 +13,8 @@ import {
   envelope,
   fortune,
   key,
-  loot,
   makeMaterials,
   phone,
-  plate,
   printed,
   ring,
   sheet,
@@ -26,9 +23,6 @@ import {
 } from './models/things';
 
 export type Window = 'story' | 'night' | 'end';
-/** What happens on the first screen. `gone`: the robber has left. */
-export type Act = 'calm' | 'ask' | 'real' | 'fake' | 'empty' | 'gone';
-const BOX = { real: 0, fake: 1, empty: 2 } as const;
 export const SCREENS: Record<Window, number> = { story: 11.4, night: 7.2, end: 1.7 };
 
 const TAN = 0.21256;
@@ -96,23 +90,6 @@ export class Journey {
   private upright = false;
   private scale = 1;
   private slow = 0;
-  private act: Act = 'calm';
-  private result: keyof typeof BOX = 'real';
-  private typed = '';
-  private pressed: string | null = null;
-  private screen!: Screen;
-  private plate!: THREE.Mesh;
-  private loot!: THREE.Group;
-  /** Robber present, arm on the money instead of the phone, phone raised, money taken. */
-  private who = 0;
-  private grab = 0;
-  private hold = 0;
-  private taken = 0;
-  /** Box on the table, box that replaces it and how far that is. */
-  private box = 0;
-  private next = 0;
-  private move = 0;
-  private readonly ray = new THREE.Raycaster();
   private readonly mouse = { x: 0, y: 0, tx: 0, ty: 0 };
   private readonly was = { x: 0, y: 0, view: 1 };
   private readonly off: (() => void)[] = [];
@@ -161,12 +138,11 @@ export class Journey {
       t.anisotropy = 8;
       return t;
     };
-    const [paper, faces, red, finger, empty, digits] = await Promise.all([
+    const [paper, faces, red, finger, digits] = await Promise.all([
       prints(),
       load('/table/faces.webp'),
       load('/table/red.webp'),
       load('/table/finger.webp'),
-      load('/table/empty.webp'),
       digitTexture(),
     ]);
     await Promise.all(
@@ -217,15 +193,10 @@ export class Journey {
       if (i === 1) g.add(change(m));
       const whole = bake(g);
       whole.scale.setScalar(S);
-      if (i === 2) whole.add((this.plate = plate()));
       whole.add(this.contact(TRAY.w * 1.5, TRAY.d * 1.4, 0.8));
       scene.add(whole);
       return whole;
     });
-    (this.plate.userData.write as (n: string) => void)(PINS[2]);
-    this.loot = bake(loot(m));
-    this.loot.scale.setScalar(S);
-    scene.add(this.loot);
     told(0.65);
     await breath();
 
@@ -268,11 +239,6 @@ export class Journey {
 
     this.faces = faces;
     faces.repeat.set(1 / FACES.count, 1);
-    this.screen = new Screen(
-      faces.image as HTMLImageElement,
-      empty.image as HTMLImageElement,
-      FACES,
-    );
     this.mine = this.device(faces);
     this.mine.add(this.contact(PHONE.w * 1.5, PHONE.h * 1.25, 0.6));
     this.friend = this.device(red);
@@ -344,29 +310,6 @@ export class Journey {
       this.at = p;
       this.was.view = 0;
     }
-  }
-
-  /** Directs the first screen. */
-  direct(act: Act, typed: string, pressed: string | null): void {
-    if (act in BOX) {
-      this.result = act as keyof typeof BOX;
-      if (act === 'empty') (this.plate.userData.write as (n: string) => void)(typed);
-    } else if (act !== 'gone') this.result = 'real';
-    this.act = act;
-    this.typed = typed;
-    this.pressed = pressed;
-  }
-
-  /** The key of the phone under the pointer. */
-  keyAt(x: number, y: number): string | null {
-    if (this.act !== 'ask' || this.hold < 0.5 || this.at > 0.3) return null;
-    const r = this.canvas.getBoundingClientRect();
-    this.ray.setFromCamera(
-      new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2),
-      this.camera,
-    );
-    const hit = this.ray.intersectObject(this.mine.userData.screen as THREE.Mesh)[0];
-    return hit?.uv ? Screen.keyAt(hit.uv.x, hit.uv.y) : null;
   }
 
   open(): void {
@@ -526,27 +469,6 @@ export class Journey {
     };
   }
 
-  private robber(come: number, grab: number) {
-    const u = this.upright;
-    const away = (1 - come) * -6.4;
-    const reach = part(come, 0.55, 1);
-    const step = Math.sin(come * 11) * (1 - come) * 0.1;
-    const to = (a: number, b: number) => mix(a, b, grab);
-    const k = u ? 0.78 : 1;
-    return {
-      x: (u ? -2.1 : -2.75) + away,
-      y: (u ? 1.5 : 1.2) + step,
-      size: 6 * k,
-      ax: (u ? -1.7 : to(-2.5, -2.2)) + away,
-      ay: (u ? 0.7 : to(0.85, 0.62)) + step,
-      reach: to(2.15, 2.95) * k * mix(0.8, 1, reach),
-      angle: mix(-1.5, to(-0.42, -0.1), reach) + Math.sin(performance.now() / 700) * 0.012,
-      solid: come > 0 ? 1 : 0,
-      gap: mix(0.46, 0.86, part(come, 0, 0.6)),
-      dim: mix(1, 0.84, come),
-    };
-  }
-
   private draw(dt: number): void {
     const u = this.uniforms;
     this.at += (this.want - this.at) * (1 - Math.exp(-dt * 7.5));
@@ -561,31 +483,6 @@ export class Journey {
     const night = this.place === 'night';
     const sees = this.look(this.keys[this.place], p);
 
-    // The robbery plays on the first screen. Scrolling on continues with the real account.
-    const first = story && p < 0.3;
-    const act = first ? this.act : 'calm';
-    const result = first ? this.result : 'real';
-    const near = (now: number, to: number, seconds: number) =>
-      now + Math.sign(to - now) * Math.min(Math.abs(to - now), dt / seconds);
-    this.who = near(this.who, act === 'calm' || act === 'gone' ? 0 : 1, act === 'gone' ? 1.7 : 1.5);
-    this.grab = near(this.grab, act === 'real' ? 1 : 0, 0.9);
-    this.hold = near(this.hold, act === 'ask' ? 1 : 0, 0.8);
-    this.taken =
-      act === 'gone' && result === 'real'
-        ? near(this.taken, 1, 1.5)
-        : act === 'gone'
-          ? this.taken
-          : 0;
-    if (this.move === 0 && this.box !== BOX[result]) {
-      this.next = BOX[result];
-      this.move = 0.0001;
-    } else if (this.move > 0) {
-      this.move = near(this.move, 1, first ? 1.15 : 0.4);
-      if (this.move === 1) {
-        this.box = this.next;
-        this.move = 0;
-      }
-    }
     const age = this.born < 0 ? 0 : (performance.now() - this.born) / 1000;
     const arrive = 1 - part(age, 0, 3.4);
     const early = story ? 1 - part(p, 0, 0.8) : 0;
@@ -630,42 +527,16 @@ export class Journey {
     if (night) day = 0.015 + 0.8 * part(p, 1.7, 2.5);
     if (this.place === 'end') day = 1 - part(p, 0.75, 1.5);
     if (story) day = this.born < 0 ? 0.12 : 0.12 + 0.88 * part(age, 0.1, 2.6);
-    const come = Math.max(
-      part(this.who, 0, 1),
-      story && !first ? part(p, 0.3, 1.1) * (1 - part(p, 2.95, 3.5)) : 0,
-    );
-    const r = this.robber(come, part(this.grab, 0, 1));
-    const axes = new THREE.Matrix4().lookAt(
-      this.sun.position,
-      target,
-      new THREE.Vector3(0, 1, 0),
-    ).elements;
-    // Columns of the inverse of: table right and table away, seen from the sun.
-    const [a, b, c, d] = [axes[0]!, -axes[2]!, axes[4]!, -axes[6]!];
-    const k = 1 / (a * d - b * c);
     this.gobo.set({
       slat: mix(0.5 * S, 0.4, turn),
-      gap: mix(r.gap, 0.52, turn) * clamp(day * 1.15 - 0.1),
+      gap: mix(0.46, 0.52, turn) * clamp(day * 1.15 - 0.1),
       half: BEAM,
       side: turn < 0.02 && !this.upright ? 1.9 * S : mix(1.9 * S, 30, part(turn, 0, 0.5)),
       up: this.upright ? mix(-3.4 * S, -30, part(turn, 0, 0.5)) : -30,
-      table: new THREE.Matrix2(d * k, -b * k, -c * k, a * k),
-      robber: {
-        x: r.x * S,
-        y: r.y * S,
-        size: r.size * S,
-        armX: r.ax * S,
-        armY: r.ay * S,
-        reach: r.reach * S,
-        angle: r.angle,
-        solid: r.solid,
-      },
     });
     this.gobo.draw(this.renderer);
     this.sun.intensity = 10.5 * clamp(day * 1.3);
-    this.scene.environmentIntensity = night
-      ? mix(0.03, 0.4, part(p, 1.7, 2.5))
-      : (0.1 + 0.42 * day) * r.dim;
+    this.scene.environmentIntensity = night ? mix(0.03, 0.4, part(p, 1.7, 2.5)) : 0.1 + 0.42 * day;
     u.uDay!.value = day;
 
     const site = !story || p < 6.5 ? 0 : p < 9.35 ? 1 : 2;
@@ -688,26 +559,6 @@ export class Journey {
         mix(DESK.z - 0.02, -1.0, slide),
       );
       box.rotation.y = -0.36 * (1 - part(p, 3.4, 3.9));
-      const now = this.trays[this.box]!;
-      const gone = part(this.move, 0, 0.6);
-      const come2 = part(this.move, 0.28, 1);
-      for (const t of [now, this.trays[this.next]!]) {
-        t.position.copy(box.position);
-        t.rotation.y = box.rotation.y;
-      }
-      if (this.box !== 0) box.visible = false;
-      now.visible = gate > 0 && gone < 1;
-      if (this.move > 0) {
-        // The box slides off the table while the one of the other account takes its place.
-        const other = this.trays[this.next]!;
-        other.visible = come2 > 0;
-        other.position.x += (1 - come2) * 7.4 * S;
-        other.position.z += (1 - come2) * 1.3 * S;
-        other.rotation.y += (1 - come2) * 0.5;
-        now.position.x += gone * 7.4 * S;
-        now.position.z -= gone * 1.6 * S;
-        now.rotation.y -= gone * 0.55;
-      }
     } else if (story) {
       const [a, b, c, d] = site === 1 ? [7.25, 7.95, 8.5, 9.0] : [9.75, 10.45, 98, 99];
       gate = part(p, a, a + 0.42) * (1 - part(p, c + 0.2, d));
@@ -717,13 +568,7 @@ export class Journey {
       t.position.z = -1.0 + 1.92 * pull;
     }
     for (const t of this.trays)
-      (t.children.at(-1) as THREE.Mesh).visible = site === 0 && t.position.z > 2.6;
-    const took = part(this.taken, 0, 1);
-    this.loot.visible = this.taken > 0 && this.taken < 1;
-    this.loot.position.copy(
-      onDesk(mix(1.9, -6.5, took), 1.05 + Math.sin(took * Math.PI) * 0.35, mix(0.4, -0.5, took)),
-    );
-    this.loot.rotation.y = 0.2 + took * 0.9;
+      (t.children.at(-1) as THREE.Mesh).visible = t === box && box.position.z > 2.6;
     this.hinge.visible = this.hole.visible = gate > 0;
     this.hinge.position.set(spot.x - 0.815, spot.y, 0);
     this.hinge.rotation.y = -gate * 1.86;
@@ -741,15 +586,7 @@ export class Journey {
     const lie = onDesk(0.02, 0, 0.74);
     const held = onDesk(0.02, 1.62, 1.1);
     this.mine.position.copy(lie).lerp(held, lift);
-    const hold = part(this.hold, 0, 1);
-    this.mine.position.lerp(
-      this.upright ? onDesk(0.62, 2.1, 1.75) : onDesk(0.02, 1.5, 0.95),
-      hold * (1 - lift),
-    );
     const flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.2, 0));
-    const raised = new THREE.Quaternion().setFromEuler(
-      new THREE.Euler(30 * DEG + this.mouse.y * 0.12, 0.1 + this.mouse.x * 0.16, 0),
-    );
     const facing = new THREE.Quaternion()
       .setFromEuler(new THREE.Euler(Math.PI / 2 - 17 * DEG + this.mouse.y * 0.16, 0, 0))
       .premultiply(
@@ -758,17 +595,10 @@ export class Journey {
           mix(0.42, -0.34, part(p, 1.9, 2.95)) + this.mouse.x * 0.24,
         ),
       );
-    this.mine.quaternion.copy(flat).slerp(raised, hold).slerp(facing, lift);
-    (this.mine.children.at(-1) as THREE.Mesh).visible = lift + hold < 0.04;
+    this.mine.quaternion.copy(flat).slerp(facing, lift);
+    (this.mine.children.at(-1) as THREE.Mesh).visible = lift < 0.04;
     const typed = Math.floor(clamp((p - 1.98) / 0.52) * 6.001);
-    const live = first && this.act !== 'calm';
-    const glass = (this.mine.userData.screen as THREE.Mesh).material as THREE.MeshBasicMaterial;
-    glass.map = live ? this.screen.texture : this.faces;
-    if (live)
-      this.screen.show(
-        this.act === 'ask' ? { lock: this.typed.length, key: this.pressed } : this.result,
-      );
-    const shown = p < 0.3 ? FACES.real : p < 2.56 ? FACES.ask + (p < 1.98 ? 0 : typed) : FACES.fake;
+    const shown = p < 1.7 ? FACES.real : p < 2.56 ? FACES.ask + typed : FACES.fake;
     this.faces.offset.x = shown / FACES.count;
 
     const ringing = night ? 1 - part(p, 1.55, 2.1) : 0;
