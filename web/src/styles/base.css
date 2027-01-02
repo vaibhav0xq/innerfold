@@ -659,6 +659,15 @@ form {
   background: var(--accent);
   animation: step 1100ms ease-in-out infinite alternate;
 }
+.steps [data-state='now'][data-name='read'] {
+  background: linear-gradient(var(--accent) 0 0) left / 0% 100% no-repeat var(--line);
+  animation: fill 16s cubic-bezier(0.2, 0.6, 0.4, 1) forwards;
+}
+@keyframes fill {
+  to {
+    background-size: 94% 100%;
+  }
+}
 @keyframes step {
   from {
     opacity: 1;

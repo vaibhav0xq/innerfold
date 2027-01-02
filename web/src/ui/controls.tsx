@@ -122,19 +122,27 @@ export function Progress({
   wallet: string;
 }) {
   const at = stage ? order.indexOf(stage) : 0;
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    setSlow(false);
+    if (stage !== 'read') return;
+    const timer = window.setTimeout(() => setSlow(true), 3000);
+    return () => clearTimeout(timer);
+  }, [stage]);
   return (
     <div className="progress" role="status">
       <p>
-        {stageText(stage, asks, wallet)}
+        {slow ? 'Zama is computing your result' : stageText(stage, asks, wallet)}
         <small>
           Step {at + 1} of {order.length}
         </small>
       </p>
       <div className="steps" aria-hidden="true">
         {order.map((name, i) => (
-          <i key={name} data-state={i < at ? 'done' : i === at ? 'now' : 'next'} />
+          <i key={name} data-name={name} data-state={i < at ? 'done' : i === at ? 'now' : 'next'} />
         ))}
       </div>
+      {slow && <small>Usually takes 10 to 20 seconds on testnet.</small>}
     </div>
   );
 }
@@ -159,7 +167,7 @@ export function Copy({ text, children = 'Copy' }: { text: string; children?: Rea
   );
 }
 
-export function Qr({ text }: { text: string }) {
+export function Qr({ text, label = 'QR code of the address' }: { text: string; label?: string }) {
   const { data, size } = encode(text, { ecc: 'M', border: 0 });
   const path = data
     .flatMap((row, y) => row.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : '')))
@@ -169,7 +177,7 @@ export function Qr({ text }: { text: string }) {
       className="qr"
       viewBox={`0 0 ${size} ${size}`}
       role="img"
-      aria-label="QR code of the address"
+      aria-label={label}
       shapeRendering="crispEdges"
     >
       <path d={path} fill="currentColor" />

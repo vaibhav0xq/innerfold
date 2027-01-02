@@ -118,6 +118,8 @@ export function Shell() {
           onClick={(e) => {
             if (e.metaKey || e.ctrlKey) return;
             e.preventDefault();
+            // Otherwise the next key press outlines the logo.
+            if (e.detail) e.currentTarget.blur();
             go('/');
           }}
         >

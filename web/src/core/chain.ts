@@ -555,6 +555,40 @@ export async function readLetter(place: Place, me: Address, index: number, secre
   return { atLeast: atLeast!, enough: enough === 1n, time: Number(v.time) * 1000 };
 }
 
+/** Finds the transaction of a visit by its time. Returns null if the node has no such block. */
+export async function findVisit(place: Place, me: Address, time: number): Promise<Hex | null> {
+  const at = BigInt(Math.floor(time / 1000));
+  let high = await place.client.getBlock();
+  let low = await place.client.getBlock({
+    blockNumber: high.number > 5000n ? high.number - 5000n : 0n,
+  });
+  while (low.timestamp >= at && low.number > 0n) {
+    const back = (high.number - low.number) * 4n;
+    high = low;
+    low = await place.client.getBlock({ blockNumber: low.number > back ? low.number - back : 0n });
+  }
+  // Several blocks can share a second. Narrow down to the first one.
+  for (let i = 0; high.number - low.number > 1n && i < 60; i++) {
+    const span = high.number - low.number;
+    const guess =
+      i % 2 ? span / 2n : (span * (at - low.timestamp)) / (high.timestamp - low.timestamp || 1n);
+    const step = guess < 1n ? 1n : guess >= span ? span - 1n : guess;
+    const mid = await place.client.getBlock({ blockNumber: low.number + step });
+    if (mid.timestamp >= at) high = mid;
+    else low = mid;
+  }
+  for (let n = high.number; ; n++) {
+    const block = await place.client.getBlock({ blockNumber: n, includeTransactions: true });
+    if (block.timestamp !== at) return null;
+    const mine = block.transactions.find(
+      (t) =>
+        t.from.toLowerCase() === me.toLowerCase() &&
+        t.to?.toLowerCase() === place.innerfold?.toLowerCase(),
+    );
+    if (mine) return mine.hash;
+  }
+}
+
 export async function readAlarm(place: Place, me: Address, secret: Hex): Promise<number | null> {
   if (!place.innerfold) return null;
   const h = await place.client.readContract({

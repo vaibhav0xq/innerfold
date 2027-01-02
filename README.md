@@ -189,6 +189,8 @@ npm run test:onchain                               # account lifecycle, needs lo
 - A technical attacker with the unlocked device can detect a decoy, because its decrypted decoy fields are zero.
 - Adding a fake PIN after signup takes 24 hours in every account. This is enforced by the app, not by the contract.
 - PINs cannot be reset.
+- Unlocking takes 15 to 20 seconds after the transaction on testnet. Most of it is the time Zama needs to compute the encrypted result.
+- A proof of funds letter shows an account and a minimum at one point in time. It does not identify the owner.
 - Decryption relies on the Zama KMS. A colluding threshold of its operators could read balances.
 
 ## Repository layout

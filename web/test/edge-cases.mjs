@@ -327,16 +327,35 @@ const jobs = {
     await w.close();
   },
   async idle() {
-    const w = await world(),
-      t = await w.tab('/try?look=simple', () => {
-        const s = window.setTimeout;
-        window.setTimeout = (f, ms, ...a) => s(f, ms >= 240000 ? 400 : ms, ...a);
-      });
-    await t.until('Enter PIN');
-    await t.pin(REAL);
-    await wait(1800);
-    ok('the wallet locks itself', await t.until('Wallet locked', 2000), await t.text());
-    ok('and forgets the balance', !(await t.p.content()).includes('184,300'));
+    const w = await world();
+    for (const minutes of [1, 4, 10]) {
+      const t = await w.tab(
+        '/try?look=simple',
+        `localStorage.setItem('innerfold.lock', '${minutes}');
+         const real = Date.now.bind(Date);
+         window.skip = 0;
+         Date.now = () => real() + window.skip;`,
+      );
+      const later = (seconds) =>
+        t.p.evaluate((s) => {
+          window.skip += s * 1000;
+          window.dispatchEvent(new Event('focus'));
+        }, seconds);
+      await t.until('Enter PIN');
+      await t.pin(REAL);
+      await t.until('184,300');
+      await later(minutes * 60 - 8);
+      await wait(200);
+      ok(`${minutes} min: open before the time is up`, /184,300/.test(await t.text()));
+      await t.p.mouse.move(300 + minutes, 300);
+      await later(minutes * 60 - 8);
+      await wait(200);
+      ok(`${minutes} min: moving the mouse restarts the time`, /184,300/.test(await t.text()));
+      await later(9);
+      ok(`${minutes} min: locks after the time`, await t.until('Wallet locked', 2000));
+      ok(`${minutes} min: forgets the balance`, !(await t.p.content()).includes('184,300'));
+      await t.p.close();
+    }
     await w.close();
   },
   async settings() {

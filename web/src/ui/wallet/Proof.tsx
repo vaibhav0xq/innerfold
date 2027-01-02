@@ -1,10 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { money, parse, short, when } from '../../core/money';
+import { money, parse, when } from '../../core/money';
 import { useApp } from '../../state/app';
 import { Arrow, Button, Copy, Field, Progress } from '../controls';
+import { LetterPaper } from '../LetterPaper';
 import { Sub } from './Moves';
-
-const today = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
 export function Proof() {
   const { bank, opened, pin, run, doing, stage, show, error } = useApp();
@@ -22,7 +21,7 @@ export function Proof() {
         <p className="link">{link.url.replace(/^https?:\/\//, '')}</p>
         <Copy text={link.url}>Copy link</Copy>
         <a className="open" href={link.url} target="_blank" rel="noreferrer">
-          Preview letter
+          Open letter
           <Arrow />
         </a>
       </Sub>
@@ -43,8 +42,8 @@ export function Proof() {
     <div className="sheet proof">
       <h1>Proof of funds</h1>
       <p className="lead">
-        Create a letter for a landlord, visa office or seller. It confirms a minimum amount without
-        showing your balance.
+        Create a letter that confirms a minimum amount without showing your balance. Anyone with the
+        link can verify it.
       </p>
       <form onSubmit={submit}>
         <Field
@@ -80,18 +79,12 @@ export function Proof() {
         )}
       </form>
       <div className="preview" aria-hidden="true">
-        <p className="pre-head">
-          <b>Innerfold</b>
-          <span>{today.format(Date.now())}</span>
-        </p>
-        <p>To whom it may concern,</p>
-        <p className="pre-claim">
-          The owner of account {short(bank.me)} had at least{' '}
-          <strong>{amount && !tooMuch ? money(amount) : '$0'}</strong> on {today.format(Date.now())}
-          .
-        </p>
-        <p>The exact balance is private and is not included in this letter.</p>
-        <span className="pre-stamp">Confirmed</span>
+        <LetterPaper
+          me={bank.me}
+          amount={tooMuch ? null : amount}
+          time={Date.now()}
+          demo={bank.kind === 'demo'}
+        />
       </div>
       {letters.length > 0 && (
         <>

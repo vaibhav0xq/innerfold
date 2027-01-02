@@ -256,6 +256,11 @@ if (how === 'wallet') {
     /at least \$1,000.*Confirmed/.test((await until(l, 'Confirmed')) ?? ''),
     await text(l),
   );
+  ok(
+    'letter names network, currency and limits',
+    /No real value.*Name of the account owner.*How to verify/s.test(await text(l)),
+    await text(l),
+  );
   ok('letter hides the balance', !(await text(l)).includes('4,9'));
   await tap(p, 'Home');
   ok("friend's $75 arrived", await until(p, '$4,905'), await text(p));

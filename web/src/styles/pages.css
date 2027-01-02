@@ -16,90 +16,182 @@
   font-size: clamp(40px, 5vw, 60px);
 }
 
+/* Sizes are in em, so the preview is the same document at a smaller scale. */
 .letterhead {
-  width: min(760px, 100%);
-  min-height: min(1040px, 128vw);
+  --blue: #1b2c98;
+  width: min(820px, 100%);
   display: flex;
   flex-direction: column;
-  gap: 24px;
-  padding: clamp(28px, 7vw, 84px);
-  background: var(--paper);
-  font-size: 19px;
+  padding: clamp(24px, 4em, 72px);
+  background: #fff;
+  color: #0d0e12;
+  color-scheme: light;
+  font-size: 17px;
+  line-height: 1.45;
 }
 .letterhead header {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 16px;
-  padding-bottom: 18px;
-  margin-bottom: clamp(24px, 5vw, 60px);
-  border-bottom: 1px solid var(--ink);
+  padding-bottom: 1.2em;
+  border-bottom: 1px solid #0d0e12;
 }
 .letterhead h1 {
   font-size: clamp(42px, 6vw, 72px);
 }
-.claim {
-  font-size: clamp(33px, 5.6vw, 62px);
+.letterhead .lead {
+  margin: 1em 0;
+}
+.letterhead > .btn {
+  align-self: flex-start;
+}
+.letterhead .claim {
+  margin: 1.3em 0 0.8em;
+  font-size: 2.1em;
   font-weight: 500;
-  font-stretch: 86%;
-  line-height: 0.98;
-  letter-spacing: -0.035em;
+  line-height: 1.14;
+  letter-spacing: -0.025em;
   text-wrap: balance;
 }
-.claim strong {
-  font-weight: 500;
-  text-decoration: underline;
-  text-decoration-thickness: 0.05em;
-  text-underline-offset: 0.1em;
-}
-.claim code {
-  font: inherit;
-}
-.letterhead > p:not(.claim, .lead) {
-  max-width: 33em;
-  color: var(--soft);
-}
-.letterhead footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-  margin-top: auto;
-  padding-top: 34px;
-}
-.stamp {
-  display: grid;
-  place-items: center;
-  width: 132px;
-  height: 132px;
-  padding: 12px;
-  border: 5px solid var(--blue);
-  border-radius: 50%;
-  box-shadow:
-    inset 0 0 0 4px #fff,
-    inset 0 0 0 5.5px var(--blue);
-  font-size: 23px;
-  font-weight: 650;
-  font-stretch: 80%;
-  line-height: 1;
-  text-align: center;
+.letterhead .claim strong {
+  font-weight: 600;
   color: var(--blue);
-  rotate: -9deg;
 }
-.stamp[data-ok='false'] {
-  color: var(--red);
-  border-color: var(--red);
-  box-shadow:
-    inset 0 0 0 4px #fff,
-    inset 0 0 0 5.5px var(--red);
+.verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2em 0.6em;
+  padding: 0.85em 1em;
+  border-radius: 0.4em;
+  background: #e9ecfa;
+}
+.verdict svg {
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 50%;
+  background: var(--blue);
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  print-color-adjust: exact;
+}
+.verdict b {
+  font-weight: 600;
+}
+.verdict[data-state='open'] {
+  background: #f1f1ee;
+}
+.verdict[data-state='no'] {
+  background: #fbe9e6;
+}
+.verdict[data-state='no'] svg {
+  background: #b3200f;
+}
+.letterhead dl {
+  display: grid;
+  grid-template-columns: 10em minmax(0, 1fr);
+  margin: 1.6em 0;
+}
+.letterhead :is(dt, dd) {
+  margin: 0;
+  padding: 0.65em 0;
+  border-bottom: 1px solid #dfe0e4;
+}
+.letterhead dt {
+  color: #565a66;
+}
+.letterhead dd b {
+  font-weight: 600;
+}
+.letterhead .code-line {
+  overflow-wrap: anywhere;
+}
+.letterhead a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.notes {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr) auto;
+  gap: 1.5em 2em;
+  font-size: 0.88em;
+  color: #3c404b;
+}
+.notes h2 {
+  margin-bottom: 0.5em;
+  font-size: 1em;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: #0d0e12;
+}
+.notes :is(ul, ol) {
+  display: grid;
+  gap: 0.35em;
+  margin: 0;
+  padding: 0;
+}
+.notes ul {
+  list-style: none;
+}
+.notes ol {
+  padding-left: 1.3em;
+  list-style: decimal;
+}
+.notes .qr {
+  width: 124px;
+  height: 124px;
+}
+.letter-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+@media (max-width: 640px) {
+  .letterhead {
+    font-size: 16px;
+  }
+  .letterhead .claim {
+    font-size: 1.75em;
+  }
+  .letterhead dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .letterhead dt {
+    padding-bottom: 0;
+    border: 0;
+  }
+  .letterhead dd {
+    padding-top: 0;
+  }
+  .notes {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 @media print {
-  .letterhead .btn {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  .letter-tools {
     display: none;
   }
   .alone {
     background: none;
     padding: 0;
+    min-height: 0;
+  }
+  .letterhead {
+    width: 100%;
+    padding: 0;
+    font-size: 11.5pt;
+  }
+  .verdict {
+    print-color-adjust: exact;
   }
 }
 

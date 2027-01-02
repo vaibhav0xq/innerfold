@@ -1,83 +1,92 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DemoLedger } from '../core/demo';
-import { readAlarm, readLetter } from '../core/chain';
+import { findVisit, readAlarm, readLetter } from '../core/chain';
 import { readLetterLink, readWatchLink } from '../core/links';
-import { money, moment, short } from '../core/money';
+import { moment } from '../core/money';
 import { place } from '../core/places';
+import type { Hex } from '../core/types';
 import { useApp } from '../state/app';
 import { Button } from './controls';
+import { LetterPaper } from './LetterPaper';
 
 const isDemo = () => new URLSearchParams(location.search).has('demo');
-const long = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+type Checked = { atLeast: bigint; enough: boolean; time: number; checked: number };
 
 export function Letter() {
   const link = useMemo(() => readLetterLink(location.hash), []);
-  const [letter, setLetter] = useState<
-    { atLeast: bigint; enough: boolean; time: number } | null | 'reading' | 'bad'
-  >('reading');
+  const [letter, setLetter] = useState<Checked | 'reading' | 'bad' | 'failed'>('reading');
+  const [tx, setTx] = useState<Hex | null>(null);
+  const [round, setRound] = useState(0);
+  const demo = isDemo();
   useEffect(() => {
     if (!link) return setLetter('bad');
-    const read = isDemo()
+    let gone = false;
+    setLetter('reading');
+    const read = demo
       ? DemoLedger.letter(link.me, link.index, link.secret)
       : readLetter(place(), link.me, link.index, link.secret);
-    read.then((l) => setLetter(l ?? 'bad')).catch(() => setLetter('bad'));
-  }, [link]);
+    read
+      .then((l) => {
+        if (gone) return;
+        setLetter(l ? { ...l, checked: Date.now() } : 'bad');
+        if (l && !demo)
+          findVisit(place(), link.me, l.time)
+            .then((hash) => !gone && setTx(hash))
+            .catch(() => {});
+      })
+      .catch(() => !gone && setLetter('failed'));
+    return () => {
+      gone = true;
+    };
+  }, [link, round, demo]);
   if (letter === 'reading')
     return (
       <main className="alone">
         <article className="letterhead" aria-busy="true">
-          <p className="lead">Checking letter</p>
+          <p className="lead" role="status">
+            {demo ? 'Checking letter' : 'Checking letter on BNB Chain. This takes a few seconds.'}
+          </p>
         </article>
       </main>
     );
-  if (letter === 'bad' || !letter || !link) {
+  if (typeof letter === 'string' || !link)
     return (
       <main className="alone">
         <article className="letterhead">
-          <h1>Letter unavailable</h1>
+          <h1>{letter === 'failed' ? 'Letter not verified' : 'Letter unavailable'}</h1>
           <p className="lead">
-            {isDemo()
-              ? 'Demo letters only open in the same browser that created them.'
-              : 'This link is incomplete or was changed. Ask the sender for the full link.'}
+            {letter === 'failed'
+              ? 'The network did not confirm this letter. The link may be changed or your connection is down.'
+              : demo
+                ? 'Demo letters only open in the same browser that created them.'
+                : 'This link is incomplete or was changed. Ask the sender for the full link.'}
           </p>
+          {letter === 'failed' && (
+            <Button tone="line" onClick={() => setRound(round + 1)}>
+              Try again
+            </Button>
+          )}
         </article>
       </main>
     );
-  }
   return (
     <main className="alone">
-      <article className="letterhead">
-        <header>
-          <b className="mark">Innerfold</b>
-          <time>{long.format(letter.time)}</time>
-        </header>
-        <p>To whom it may concern,</p>
-        {letter.enough ? (
-          <p className="claim">
-            The owner of account <code>{short(link.me)}</code> had at least{' '}
-            <strong>{money(letter.atLeast)}</strong> on {moment(letter.time)}.
-          </p>
-        ) : (
-          <p className="claim">
-            The owner of account <code>{short(link.me)}</code> did <strong>not</strong> have{' '}
-            {money(letter.atLeast)} on {moment(letter.time)}.
-          </p>
-        )}
-        <p>
-          The exact balance is private and is not included in this letter.{' '}
-          {isDemo()
-            ? 'This is a demo letter. Funds have no real value.'
-            : 'The contract compared both amounts while encrypted. Your browser has just verified the result on BNB Chain.'}
-        </p>
-        <footer>
-          <span className="stamp" data-ok={letter.enough}>
-            {letter.enough ? 'Confirmed' : 'Not confirmed'}
-          </span>
-          <Button tone="line" onClick={() => print()}>
-            Print
-          </Button>
-        </footer>
-      </article>
+      <LetterPaper
+        me={link.me}
+        amount={letter.atLeast}
+        time={letter.time}
+        demo={demo}
+        result={{ enough: letter.enough, checked: letter.checked, link: location.href, tx }}
+      />
+      <div className="letter-tools">
+        <Button tone="line" onClick={() => setRound(round + 1)}>
+          Check again
+        </Button>
+        <Button tone="line" onClick={() => print()}>
+          Print or save PDF
+        </Button>
+      </div>
     </main>
   );
 }

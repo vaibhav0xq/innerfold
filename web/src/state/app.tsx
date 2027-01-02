@@ -41,7 +41,6 @@ const LOOK = 'innerfold.look';
 const WALLET = 'innerfold.wallet';
 const site = (p: Path) => p === '/' || p === '/how';
 const MINUTE = 60_000;
-const AWAY = 45_000;
 
 interface App {
   path: Path;
@@ -340,26 +339,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (phase !== 'open') return;
-    let idle = 0;
-    let away = 0;
+    const limit = lockTime * MINUTE;
+    let last = Date.now();
+    let timer = 0;
+    // Compares clock times, because timers stop while a computer sleeps.
+    const check = () => {
+      clearTimeout(timer);
+      // A pending transaction counts as use.
+      if (busy.current) last = Date.now();
+      const left = last + limit - Date.now();
+      if (left <= 0) lock();
+      else timer = window.setTimeout(check, busy.current ? Math.min(left, 1000) : left);
+    };
     const touch = () => {
-      clearTimeout(idle);
-      // Do not lock while a transaction is pending.
-      idle = window.setTimeout(() => (busy.current ? touch() : lock()), lockTime * MINUTE);
+      // After sleep the first movement must not extend an expired session.
+      if (Date.now() - last >= limit) check();
+      else last = Date.now();
     };
-    const hide = () => {
-      clearTimeout(away);
-      if (document.hidden) away = window.setTimeout(() => (busy.current ? hide() : lock()), AWAY);
-    };
-    touch();
-    for (const e of ['pointerdown', 'keydown'])
-      window.addEventListener(e, touch, { passive: true });
-    document.addEventListener('visibilitychange', hide);
+    check();
+    const uses = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchmove'];
+    for (const e of uses) window.addEventListener(e, touch, { passive: true, capture: true });
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
     return () => {
-      clearTimeout(idle);
-      clearTimeout(away);
-      for (const e of ['pointerdown', 'keydown']) window.removeEventListener(e, touch);
-      document.removeEventListener('visibilitychange', hide);
+      clearTimeout(timer);
+      for (const e of uses) window.removeEventListener(e, touch, { capture: true });
+      window.removeEventListener('focus', check);
+      document.removeEventListener('visibilitychange', check);
     };
   }, [phase, lock, lockTime]);
 

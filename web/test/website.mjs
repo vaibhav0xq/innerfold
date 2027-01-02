@@ -375,6 +375,18 @@ async function flat() {
       3000,
     ),
   );
+  const logoAt = (p) =>
+    p.$eval('a.logo b', (e) => {
+      const r = e.getBoundingClientRect();
+      return [r.left, r.top + r.height / 2, r.width].map(Math.round).join();
+    });
+  const front = await page.browser().newPage();
+  await front.setViewport(page.viewport());
+  await front.goto(new URL('/?look=simple', url).href);
+  await front.waitForSelector('a.logo b');
+  const [a, b] = [await logoAt(front), await logoAt(page)];
+  ok('the logo sits in the same place on website and wallet', a === b, `${a} and ${b}`);
+  await front.close();
   ok(
     'the demo is labelled and offers a way out',
     await page.evaluate(() => {
