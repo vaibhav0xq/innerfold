@@ -471,6 +471,41 @@ export function fortune(m) {
   return g;
 }
 
+export function loot(m) {
+  const g = new THREE.Group();
+  for (let k = 0; k < 5; k++) {
+    const n = loose(m, m.hundred, 31 + k);
+    n.position.set((k - 2) * 0.05, k * 0.012, (k - 2) * 0.03);
+    n.rotation.y = (k - 2) * 0.09;
+    g.add(n);
+  }
+  return g;
+}
+
+/** A label for the plate of a tray that can be written again. */
+export function plate() {
+  const [c, ctx] = canvas(1024, 270);
+  const map = texture(c);
+  const o = mesh(
+    new THREE.PlaneGeometry(1.1, 0.29),
+    std({ map, roughness: 0.55, clearcoat: 0.6, clearcoatRoughness: 0.1 }),
+    0,
+    TRAY.h * 0.62,
+    TRAY.d / 2 + 0.0315,
+  );
+  o.userData.write = (number) => {
+    ctx.fillStyle = '#f1ecdc';
+    ctx.fillRect(0, 0, 1024, 270);
+    ctx.fillStyle = '#17140f';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    setType(ctx, 227, { weight: 600, width: 75, spacing: 9 });
+    ctx.fillText(number.replace(/(\d{3})/, '$1 '), 512, 145);
+    map.needsUpdate = true;
+  };
+  return o;
+}
+
 export function change(m) {
   const g = new THREE.Group();
   const a = loose(m, m.twenty, 3);

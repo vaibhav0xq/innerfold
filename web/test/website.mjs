@@ -78,24 +78,33 @@ const says = (where, text) =>
     x.textContent.includes(text),
   );
 
-/** Both PINs on the first screen and the robbery example. */
-async function plays(page, until, shown) {
-  const press = (i) =>
-    page.evaluate((i) => document.querySelectorAll('.pin-play button')[i].click(), i);
-  await press(1);
-  ok('the fake PIN on the first screen shows the decoy', await until(shown, 5000, true));
-  await press(0);
-  ok('and the real PIN brings the money back', await until(shown, 5000, false));
-  const left = () =>
-    page.evaluate(() =>
-      [...document.querySelectorAll('.left-sum b')].map((b) => b.textContent).join(' '),
-    );
-  await page.evaluate(() => document.querySelectorAll('.stay button')[2].click());
+/** The robbery on the first screen, once per ending. */
+async function plays(page, until) {
+  const title = () => page.evaluate(() => document.querySelector('.ending h2')?.ariaLabel ?? '');
+  const again = async () => {
+    await page.evaluate(() => document.querySelector('.again').click());
+    await until(() => !document.querySelector('.ending h2'), 2000);
+  };
   ok(
-    'two days of robbery cost three daily limits at most',
-    (await left()) === '$0 $181,300',
-    await left(),
+    'a robber asks for the wallet',
+    await until(() => document.querySelector('.robber-says').dataset.on === 'true', 6000),
   );
+  for (const [i, want] of [
+    [0, 'They leave with $48'],
+    [1, 'They get $1,000, not $184,300'],
+    [2, 'They see an empty account'],
+  ]) {
+    await page.evaluate((i) => document.querySelectorAll('.plates button')[i].click(), i);
+    await until((w) => document.querySelector('.ending h2')?.ariaLabel === w, 4000, want);
+    ok(`PIN ${i + 1} ends with: ${want}`, (await title()) === want, await title());
+    await again();
+  }
+  await page.keyboard.type('123456', { delay: 60 });
+  ok(
+    'a PIN can be typed on the keyboard',
+    await until(() => document.querySelector('.ending h2')?.ariaLabel?.includes('empty'), 4000),
+  );
+  await again();
 }
 
 async function deep() {
@@ -111,7 +120,26 @@ async function deep() {
       p,
     );
   await until(() => document.documentElement.dataset.ready === 'yes', 30000);
-  await plays(page, until, (decoy) => window.__journey.swap === (decoy ? 1 : 0));
+  await plays(page, until);
+  await until(() => window.__journey.hold === 1, 3000);
+  const keys = await page.evaluate(() => {
+    const found = {};
+    for (let y = 0; y < innerHeight; y += 6)
+      for (let x = 0; x < innerWidth; x += 6) {
+        const k = window.__journey.keyAt(x, y);
+        if (k) (found[k] ??= []).push([x, y]);
+      }
+    return Object.fromEntries(Object.entries(found).map(([k, l]) => [k, l[l.length >> 1]]));
+  });
+  ok('the phone in the scene has all 12 keys', Object.keys(keys).length === 12, Object.keys(keys));
+  for (let i = 0; i < 6; i++) {
+    await page.mouse.click(...(keys[1] ?? [0, 0]));
+    await new Promise((r) => setTimeout(r, 60));
+  }
+  ok(
+    'a PIN can be typed on the phone in the scene',
+    await until(() => document.querySelector('.ending h2')?.ariaLabel?.includes('$48'), 4000),
+  );
   ok(
     'the title is there before the 3D world',
     (await page.evaluate(() =>
@@ -127,7 +155,7 @@ async function deep() {
     [2.2, 'Enter your fake PIN'],
     [2.95, 'They see a $48 balance'],
     [4.2, 'Your real account stays hidden'],
-    [6.2, 'One million PINs'],
+    [6.2, '55 years'],
     [8.2, 'You fund the decoy account'],
     [11, 'shows an empty account'],
   ]) {
@@ -244,11 +272,7 @@ async function deep() {
 
 async function flat() {
   const { page, to, until, tap, near, html, tone, done } = await open('/?look=simple');
-  await plays(
-    page,
-    until,
-    (decoy) => document.querySelector('.other').dataset.on === String(decoy),
-  );
+  await plays(page, until);
   ok(
     'no 3D is loaded in the simple look',
     await page.evaluate(() => !document.querySelector('canvas.scene')),

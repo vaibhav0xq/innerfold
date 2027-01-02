@@ -88,9 +88,6 @@
 .film .first {
   width: min(46vw, 900px);
 }
-.film h1 span {
-  display: block;
-}
 .film .say p {
   max-width: min(25em, 35vw);
   font-size: clamp(18px, 1.42vw, 25px);
@@ -941,102 +938,59 @@ details p {
   }
 }
 
-.robbery {
+.tries {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 48px clamp(32px, 7vw, 150px);
-  min-height: 100svh;
-  padding: clamp(90px, 10vw, 180px) var(--gut);
-  background: var(--ink);
-  color: #fff;
-}
-.robbery-said p {
-  max-width: 24em;
-  margin-top: 1.3em;
-  font-size: clamp(18px, 1.5vw, 27px);
-  line-height: 1.34;
-}
-.stay {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px 24px;
-  font-size: clamp(16px, 1.12vw, 20px);
-}
-.stay > div {
-  display: flex;
-}
-.stay button {
-  padding: 12px 20px 11px;
-  background: rgb(255 255 255 / 0.1);
-  font-weight: 550;
-  transition:
-    background-color 160ms ease,
-    color 160ms ease;
-}
-.stay [aria-checked='true'] {
   background: #fff;
-  color: var(--ink);
 }
-.left-over {
-  margin-top: clamp(30px, 3.4vw, 60px);
+.tries-picture {
+  position: sticky;
+  top: 0;
+  height: 100svh;
 }
-.robbery h3 {
-  font-size: clamp(18px, 1.3vw, 24px);
-  font-weight: 500;
-}
-.left-sum {
-  margin: 0.1em 0 0.18em;
-  font-size: clamp(18px, 1.5vw, 27px);
-}
-.left-sum b {
-  margin-right: 0.08em;
-  font-size: 3.6em;
-  font-weight: 500;
-  font-stretch: 84%;
-  line-height: 1;
-  letter-spacing: -0.045em;
-  font-variant-numeric: tabular-nums;
-}
-.left-over:not([data-safe='true']) .left-sum {
-  color: #ff7a66;
-}
-.left-over > i {
+.tries-picture picture,
+.tries-picture img {
   display: block;
-  height: 12px;
-  background: rgb(255 255 255 / 0.14);
-}
-.left-over > i > i {
-  display: block;
+  width: 100%;
   height: 100%;
-  background: #8ea2ff;
-  transform-origin: left;
-  transition: transform 500ms var(--out);
+  object-fit: cover;
 }
-.left-over small {
-  display: block;
-  margin-top: 12px;
-  font-size: clamp(16px, 1.12vw, 20px);
-  color: rgb(255 255 255 / 0.74);
+.tries-said {
+  padding: clamp(80px, 9vw, 170px) var(--gut) clamp(70px, 8vw, 150px) clamp(28px, 4.4vw, 96px);
 }
-.robbery-note {
-  max-width: 34em;
-  margin-top: clamp(28px, 3vw, 52px);
-  font-size: 16px;
-  color: rgb(255 255 255 / 0.66);
+.tries dl {
+  margin-top: clamp(30px, 4vw, 76px);
+}
+.tries dl > div {
+  padding: clamp(18px, 1.7vw, 32px) 0 clamp(20px, 1.9vw, 36px);
+  border-top: 1px solid var(--ink);
+}
+.tries dt {
+  font-size: clamp(26px, 2.5vw, 48px);
+  font-weight: 560;
+  font-stretch: 84%;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+.tries dd {
+  max-width: 30em;
+  margin: 0.5em 0 0;
+  font-size: clamp(17px, 1.25vw, 23px);
+  line-height: 1.36;
 }
 @media (max-width: 899px) {
-  .robbery {
+  .tries {
     grid-template-columns: minmax(0, 1fr);
   }
-  .stay > div {
-    width: 100%;
+  .tries-picture {
+    position: static;
+    height: 104vw;
   }
-  .stay button {
-    flex: 1;
-    padding-inline: 6px;
+  .tries-picture img {
+    object-position: 50% 92%;
+  }
+  .tries-said {
+    padding: 56px var(--gut) 64px;
   }
 }
 .product {
@@ -1190,77 +1144,97 @@ details p {
 .film.play .other[data-on='true'] {
   opacity: 1;
 }
-.film .pin-play {
+html[data-key] {
+  cursor: pointer;
+}
+.robber-says {
+  position: absolute;
+  left: 50.5%;
+  top: 17%;
+  width: 7em;
+  font-size: clamp(22px, 2.3vw, 42px);
+  font-weight: 560;
+  font-stretch: 86%;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 200ms ease,
+    transform 300ms var(--out);
+}
+.robber-says[data-on='true'] {
+  opacity: 1;
+  transform: none;
+  transition-delay: 1150ms;
+}
+.plates {
+  display: flex;
+  gap: 10px;
+  margin-top: clamp(18px, 2.8vh, 32px);
   pointer-events: auto;
 }
-.film .pin-play + .ways {
-  margin-top: clamp(16px, 2.4vh, 28px);
-}
-.pin-play {
+.plates button {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  width: min(25em, 100%);
-  margin-top: clamp(18px, 2.8vh, 32px);
-  background: #fff;
-  color: var(--ink);
-  font-size: clamp(16px, 1.12vw, 20px);
-}
-.pin-play button {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
-  gap: 2px 12px;
-  padding: 14px 18px 13px;
+  gap: 7px;
+  justify-items: start;
   text-align: left;
-  transition:
-    background-color 200ms ease,
-    color 200ms ease;
 }
-.pin-play small {
-  grid-column: 1 / -1;
-  font-size: 0.86em;
-  opacity: 0.72;
-}
-.pin-play b {
-  font-weight: 560;
-  font-variant-numeric: tabular-nums;
+.plates b {
+  padding: 9px 13px 8px;
+  border: 3px solid #a67c35;
+  border-radius: 4px;
+  background: #f1ecdc;
+  box-shadow:
+    inset 0 1px 2px rgb(40 26 4 / 0.5),
+    0 2px 3px rgb(20 22 40 / 0.3);
+  color: #17140f;
+  font-size: clamp(20px, 1.7vw, 30px);
+  font-weight: 600;
+  font-stretch: 75%;
+  line-height: 1;
   letter-spacing: 0.02em;
-}
-.pin-play span {
-  font-weight: 560;
   font-variant-numeric: tabular-nums;
+  transition: transform 160ms var(--out);
 }
-.pin-play [aria-pressed='true'] {
+.plates button:active b {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .plates button:hover b {
+    background: #fff;
+  }
+}
+.plates small {
+  font-size: 16px;
+}
+.film .ending h2 {
+  font-size: min(8vw, 15.4vh, 184px);
+}
+.window .ending h2 {
+  font-size: min(8vw, 15.4vh, 184px);
+}
+.again {
+  padding: 15px 22px 14px;
   background: var(--ink);
   color: #fff;
+  font-weight: 560;
+  pointer-events: auto;
 }
-.pin-play button:active {
-  opacity: 0.86;
-}
-@media (max-width: 899px) {
-  .wide-only {
+@media (max-aspect-ratio: 23/20), (max-width: 899px) {
+  .wide-only,
+  .set .say.first:not(.ending) > .ways {
     display: none;
   }
-  .pin-play button {
-    padding: 10px 14px 9px;
+  .robber-says {
+    left: 34%;
+    top: 57%;
+    width: auto;
   }
-  .pin-play + .ways {
-    gap: 8px;
+  .film .ending h2,
+  .window .ending h2 {
+    font-size: min(14vw, 9svh);
   }
-  .pin-play + .ways .btn.plain {
-    background: #fff;
-    color: var(--ink);
-  }
-  .pin-play + .ways .btn.plain > span {
-    padding-inline: 20px;
-    text-decoration: none;
-  }
-  .stay button {
-    text-align: center;
-  }
-}
-.window .pin-play + .ways {
-  margin-top: clamp(16px, 2.4vh, 28px);
 }
 .load {
   position: absolute;
