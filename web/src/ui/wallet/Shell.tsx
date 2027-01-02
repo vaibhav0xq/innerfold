@@ -7,6 +7,7 @@ import { Logo } from '../site/Logo';
 import { ActivityView } from './Activity';
 import { Avatar } from './Avatar';
 import { Dashboard } from './Dashboard';
+import { LockScreen } from './LockScreen';
 import { Icon, type IconName } from './Icon';
 import { Proof } from './Proof';
 import { Rail } from './Rail';
@@ -89,7 +90,6 @@ export function Shell() {
   const {
     path,
     phase,
-    setGate,
     view,
     setView,
     lock,
@@ -106,8 +106,6 @@ export function Shell() {
   const out = phase === 'checking';
   const open = phase === 'open';
   const here: View = open && !opened?.empty && MENU.some((m) => m.view === view) ? view : 'home';
-  const to = (next: View) =>
-    open ? setView(next) : next === 'home' ? setGate('home') : setGate('pin', next);
   return (
     <div className="shell" data-out={out}>
       <header className="top">
@@ -125,20 +123,22 @@ export function Shell() {
         >
           <Logo />
         </a>
-        <nav aria-label="Wallet">
-          {MENU.map((m) => (
-            <button
-              key={m.view}
-              type="button"
-              aria-current={here === m.view ? 'page' : undefined}
-              disabled={out || Boolean(doing) || (opened?.empty && m.view !== 'home')}
-              onClick={() => to(m.view)}
-            >
-              <Icon name={m.icon} />
-              <span data-short={m.short}>{m.name}</span>
-            </button>
-          ))}
-        </nav>
+        {open && (
+          <nav aria-label="Wallet">
+            {MENU.map((m) => (
+              <button
+                key={m.view}
+                type="button"
+                aria-current={here === m.view ? 'page' : undefined}
+                disabled={Boolean(doing) || (opened?.empty && m.view !== 'home')}
+                onClick={() => setView(m.view)}
+              >
+                <Icon name={m.icon} />
+                <span data-short={m.short}>{m.name}</span>
+              </button>
+            ))}
+          </nav>
+        )}
         <div className="top-end">
           <button
             type="button"
@@ -171,8 +171,10 @@ export function Shell() {
       </header>
       {out && path === '/wallet' && <SignIn />}
       <DemoBar />
-      <main id="content" data-view={here} inert={out}>
-        {here === 'home' ? (
+      <main id="content" data-view={open ? here : 'locked'} inert={out}>
+        {!open ? (
+          <LockScreen />
+        ) : here === 'home' ? (
           <>
             <Dashboard />
             <Rail />

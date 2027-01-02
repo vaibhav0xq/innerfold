@@ -193,7 +193,7 @@ async function deep() {
       3000,
     ),
   );
-  await tap('Unlock in 3D vault', '.rail');
+  await tap('Unlock in 3D vault', '.lock-screen');
   ok(
     'and then the PIN is typed in the vault',
     await until(
@@ -371,7 +371,7 @@ async function flat() {
       () =>
         location.pathname === '/wallet' &&
         !document.querySelector('.sign-in') &&
-        document.querySelector('.under')?.textContent === 'Wallet locked',
+        document.querySelector('.unlock h1')?.textContent === 'Wallet locked',
       3000,
     ),
   );
@@ -416,10 +416,9 @@ async function flat() {
   );
   await page.goto(`${url}/try?look=simple`, { waitUntil: 'load' });
   await until(() => document.body.innerText.includes('Wallet locked'), 5000);
-  await page.evaluate(() =>
-    [...document.querySelectorAll('.features button')]
-      .find((b) => b.textContent.includes('Proof of funds'))
-      .click(),
+  ok(
+    'there is no menu while the wallet is locked',
+    await page.evaluate(() => !document.querySelector('.top nav')),
   );
   for (const [w, h] of [
     [2560, 1290],
@@ -443,10 +442,14 @@ async function flat() {
   await page.setViewport({ width: 1440, height: 900 });
   for (const c of '258013') await page.keyboard.press(c);
   ok(
-    'a feature on the home screen opens right after the PIN',
-    await until(() => document.querySelector('h1')?.textContent === 'Proof of funds', 6000),
+    'the PIN opens the home screen with the menu',
+    await until(
+      () =>
+        document.querySelector('.sum')?.textContent === '$184,300' &&
+        document.querySelectorAll('.top nav button').length === 4,
+      6000,
+    ),
   );
-  await tap('Home', '.top');
   ok(
     'the balance chart is there and tells amounts',
     await page

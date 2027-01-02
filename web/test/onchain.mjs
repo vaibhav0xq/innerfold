@@ -150,7 +150,7 @@ const pin = async (p, six) => {
 const unlock = async (p) => {
   await until(p, 'Wallet locked');
   if (look === 'vault') await tap(p, 'Unlock in 3D');
-  await until(p, 'Enter PIN');
+  await until(p, /Enter PIN|Wallet locked/);
 };
 const go = (p) => p.evaluate(() => document.querySelector('form').requestSubmit()),
   q = `?chain=local&look=${look}`,
@@ -191,10 +191,11 @@ if (how === 'wallet') {
   );
   const watch = 'http://' + (await p.$eval('.link', (e) => e.textContent));
   await tap(p, 'Done');
+  ok('account is ready and locked', await until(p, 'Wallet locked'), await text(p));
   ok(
-    'account is ready and the home screen says nothing about money',
-    /Wallet locked/.test((await until(p, 'Wallet locked')) ?? '') &&
-      !(await p.$eval('.hero-sum', (e) => e.innerText)).includes('$'),
+    'lock screen gives nothing away and has no menu',
+    look === 'vault' ||
+      (!/fake|decoy|alarm|balance|\$/i.test(await text(p)) && !(await p.$('.top nav, .demo-bar'))),
     await text(p),
   );
   await tap(p, 'Add money');

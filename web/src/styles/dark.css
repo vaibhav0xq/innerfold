@@ -113,7 +113,6 @@
   --mix: 26%;
   color: color-mix(in srgb, var(--tone) 45%, #fff);
 }
-[data-theme='dark'] .mini-letter,
 [data-theme='dark'] .preview {
   color-scheme: light;
 }
@@ -134,4 +133,8 @@
 }
 [data-theme='dark'] .alone {
   background: #0a0c11;
+}
+[data-theme='dark'] .lock-screen {
+  background-color: #060914;
+  background-image: url('/pictures/lock-night.webp');
 }

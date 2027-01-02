@@ -86,11 +86,11 @@ const journey = async (look) => {
     shut = async () => {
       await tap('Lock');
       if (look === 'vault') await tap('Unlock in 3D');
-      await has('Enter PIN');
+      await has('Wallet locked');
       await wait(look === 'vault' ? 1500 : 250);
     };
   if (look === 'vault') await tap('Unlock in 3D');
-  await has('Enter PIN');
+  await has('Wallet locked');
   await wait(look === 'vault' ? 1500 : 250);
   ok('real PIN shows the money', await enter('258013', '$184,300'), await sum());
   await tap('Settings');
@@ -109,12 +109,12 @@ const journey = async (look) => {
   await wait(look === 'vault' ? 2800 : 300);
   await picture('empty');
   await tap('Enter another PIN');
-  await has('Enter PIN');
+  await has('Wallet locked');
   await wait(look === 'vault' ? 1500 : 250);
   ok('a wrong PIN is empty too', await enter('424242', 'Empty'), await sum());
   ok('and says nothing about an alarm', !(await all()).includes('24 hours'), await all());
   await tap('Enter another PIN');
-  await has('Enter PIN');
+  await has('Wallet locked');
   await wait(look === 'vault' ? 1500 : 250);
   await enter('258013', 'Empty');
   await tap('Skip 24 hours');

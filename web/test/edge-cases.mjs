@@ -80,7 +80,7 @@ const world = async () => {
       await wait(80);
     };
     const open = async (six) => {
-      await until('Enter PIN');
+      await until('Wallet locked');
       await pin(six);
       await until(/Balance\s*\$|no balance/);
     };
@@ -341,7 +341,7 @@ const jobs = {
           window.skip += s * 1000;
           window.dispatchEvent(new Event('focus'));
         }, seconds);
-      await t.until('Enter PIN');
+      await t.until('Wallet locked');
       await t.pin(REAL);
       await t.until('184,300');
       await later(minutes * 60 - 8);
@@ -362,7 +362,7 @@ const jobs = {
     const w = await world();
     for (const panel of ['Add money', 'Receive']) {
       const t = await w.tab();
-      await t.until('Enter PIN');
+      await t.until('Wallet locked');
       await t.tap(panel);
       await wait(300);
       await t.tap('Connect your wallet');
@@ -373,7 +373,7 @@ const jobs = {
     }
     for (const panel of ['Add', 'Withdraw', 'Receive', 'Activity', 'Proof of funds', 'Settings']) {
       const t = await w.tab();
-      await t.until('Enter PIN');
+      await t.until('Wallet locked');
       await t.pin(REAL);
       await t.until('184,300');
       await t.tap(panel);
@@ -458,7 +458,7 @@ const jobs = {
     };
     const real = await pages();
     await t.tap('Lock', '.top');
-    await t.until('Enter PIN');
+    await t.until('Wallet locked');
     await t.pin(FAKE);
     await wait(1500);
     const fake = await pages();
@@ -572,7 +572,7 @@ const jobs = {
   async leaving() {
     const w = await world(),
       t = await w.tab();
-    await t.until('Enter PIN');
+    await t.until('Wallet locked');
     await t.pin(REAL);
     await t.p.evaluate(() =>
       [...document.querySelectorAll('#account button')]
