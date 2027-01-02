@@ -3,12 +3,13 @@ import { moment, money, parse } from '../../core/money';
 import { WAIT, type Box, type FakeBox } from '../../core/types';
 import { useApp } from '../../state/app';
 import { Button, Copy, Field, Progress, TextButton, Toggle } from '../controls';
+import { DailyLimit, EditLimit } from './DailyLimit';
 import { EASY } from './easy';
 import { Keypad } from './Keypad';
 import { Log } from './Activity';
 import { Sub } from './Moves';
 
-type Open = null | { box: Box; what: 'pin' | 'money' } | 'link';
+type Open = null | { box: Box; what: 'pin' | 'money' } | 'link' | 'limit';
 const SAID = {
   1: [
     'Opens your decoy account. Use it if someone forces you to unlock your wallet.',
@@ -43,6 +44,7 @@ export function Pins({ head, more }: { head: ReactNode; more: ReactNode }) {
       </Sub>
     );
   }
+  if (open === 'limit') return <EditLimit onBack={close} />;
   if (open?.what === 'pin') return <NewPin box={open.box} onBack={close} />;
   if (open?.what === 'money') return <Hold box={open.box as 1 | 2} onBack={close} />;
 
@@ -67,7 +69,7 @@ export function Pins({ head, more }: { head: ReactNode; more: ReactNode }) {
       <section className="part">
         <div className="part-said">
           <h2>Your PIN</h2>
-          <p>Opens this account. We cannot reset it for you.</p>
+          <p>Opens this account. If you forget it, request a new one on the lock screen.</p>
         </div>
         <div className="part-do">
           <div className="links">
@@ -77,6 +79,7 @@ export function Pins({ head, more }: { head: ReactNode; more: ReactNode }) {
           </div>
         </div>
       </section>
+      <DailyLimit onEdit={() => setOpen('limit')} />
       {([1, 2] as const).map((box) => {
         const b = box === 1 ? opened.fake : opened.second;
         if (box === 2 && !opened.fake.set) return null;
@@ -255,9 +258,12 @@ function Hold({ box, onBack }: { box: 1 | 2; onBack(): void }) {
   const want = parse(text);
   const all = opened!.money + now;
   const tooMuch = want !== null && want > all;
+  const { limit } = opened!;
+  const over =
+    limit.amount !== null && want !== null && want > now && limit.used + want - now > limit.amount;
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (want === null || tooMuch) return;
+    if (want === null || tooMuch || over) return;
     void run('hold', async (on) => {
       show(await bank!.change(pin, box, { hold: want }, on));
       onBack();
@@ -278,9 +284,11 @@ function Hold({ box, onBack }: { box: 1 | 2; onBack(): void }) {
           disabled={Boolean(doing)}
           hint={
             text && want === null ? (
-              <span className="bad">Enter an want like 12.50</span>
+              <span className="bad">Enter an amount like 12.50</span>
             ) : tooMuch ? (
               <span className="bad">Amount exceeds your total of {money(all)}</span>
+            ) : over ? (
+              <span className="bad">Above your daily limit of {money(limit.amount!)}</span>
             ) : (
               'Moved from your real account. Choose an amount you can afford to lose.'
             )
@@ -295,7 +303,7 @@ function Hold({ box, onBack }: { box: 1 | 2; onBack(): void }) {
           {doing === 'hold' ? (
             <Progress stage={stage} asks={bank!.asks} wallet={bank!.walletName} />
           ) : (
-            <Button wide type="submit" disabled={want === null || tooMuch || want === now}>
+            <Button wide type="submit" disabled={want === null || tooMuch || over || want === now}>
               Save {money(want ?? 0n)}
             </Button>
           )}

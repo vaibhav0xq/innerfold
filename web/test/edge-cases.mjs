@@ -161,7 +161,7 @@ const jobs = {
         r = await v.tab('/how');
       await r.p.evaluate(() =>
         localStorage.setItem(
-          'innerfold.demo.3',
+          'innerfold.demo.4',
           JSON.stringify({
             world: { accounts: {}, arrivals: {}, visits: {}, members: [] },
             dollars: '25000000000n',
@@ -378,6 +378,108 @@ const jobs = {
         (await t.p.$$eval('.dots [data-on="true"]', (x) => x.length)) === 0,
       );
     }
+    await w.close();
+  },
+  async limit() {
+    const w = await world();
+    for (const [pin, limit] of [
+      [REAL, '$1,000'],
+      [FAKE, '$1,000'],
+    ]) {
+      const t = await w.tab();
+      const edit = async (amount) => {
+        await t.tap('Change limit');
+        await t.p.$eval('.sub .big input', (e) => e.select());
+        await t.p.type('.sub .big input', amount);
+        await t.p.keyboard.press('Enter');
+        await t.until('Resets at');
+        await wait(200);
+      };
+      await t.open(pin);
+      await t.tap('Settings', '.top');
+      ok(`${pin}: starts with ${limit}`, await t.until(`${limit} a day`), await t.text());
+      await edit('20');
+      ok(
+        `${pin}: a lower limit applies at once`,
+        /\$20 a day/.test(await t.text()),
+        await t.text(),
+      );
+      await edit('900');
+      const raised = await t.text();
+      ok(
+        `${pin}: a higher one waits`,
+        /\$20 a day/.test(raised) && /Changes to \$900 a day/.test(raised),
+        raised,
+      );
+      await t.tap('Cancel change');
+      ok(`${pin}: and can be cancelled`, await t.until(/^(?!.*Changes to)/s, 3000), await t.text());
+      await edit('900');
+      await t.tap('Home', '.top');
+      await t.fill('.moves .big input', '21');
+      ok(
+        `${pin}: stops a payment above it`,
+        await t.until('Above your daily limit'),
+        await t.text(),
+      );
+      await t.p.evaluate(() => {
+        const s = JSON.parse(localStorage.getItem('innerfold.demo.4'));
+        s.ahead += 3 * 86400 + 60;
+        localStorage.setItem('innerfold.demo.4', JSON.stringify(s));
+      });
+      await t.tap('Lock', '.top');
+      await t.pin(pin);
+      await t.until('Balance');
+      await t.tap('Settings', '.top');
+      ok(`${pin}: applies after three days`, await t.until('$900 a day'), await t.text());
+      await t.p.evaluate(() => localStorage.removeItem('innerfold.demo.4'));
+      await t.p.close();
+    }
+    await w.close();
+  },
+  async recovery() {
+    const w = await world();
+    const ahead = (t, days) =>
+      t.p.evaluate((d) => {
+        const s = JSON.parse(localStorage.getItem('innerfold.demo.4'));
+        s.ahead += d * 86400 + 60;
+        localStorage.setItem('innerfold.demo.4', JSON.stringify(s));
+      }, days);
+    const t = await w.tab();
+    await t.until('Wallet locked');
+    const request = async () => {
+      await t.tap('Forgot PIN?');
+      await t.until('Forgot your PIN?');
+      await wait(200);
+      await t.tap('Choose new PIN');
+      await t.pin('314159');
+      await wait(300);
+      await t.pin('314159');
+      ok('a new PIN can be requested', await t.until('New PIN requested'), await t.text());
+      await t.tap('Back');
+    };
+    await request();
+    await t.pin('314159');
+    ok('it does not work yet', await t.until('no balance or activity'), await t.text());
+    await t.tap('Enter another PIN');
+    await ahead(t, 7);
+    await t.pin('314159');
+    ok('it works after seven days', await t.until('184,300'), await t.text());
+    await t.tap('Lock', '.top');
+    await t.pin(REAL);
+    ok('the old PIN is gone', await t.until('no balance or activity'), await t.text());
+    await t.p.evaluate(() => localStorage.removeItem('innerfold.demo.4'));
+    await t.p.reload();
+    await t.until('Sign in');
+    await t.tap('Demo wallet', '.sign-in');
+    await t.until('Wallet locked');
+    await request();
+    await t.pin(REAL);
+    await t.until('184,300');
+    ok('the real account says someone asked', /new PIN was requested/.test(await t.text()));
+    await t.tap('Lock', '.top');
+    await ahead(t, 8);
+    await t.pin('314159');
+    ok('the current PIN stopped it', await t.until('no balance or activity'), await t.text());
     await w.close();
   },
   async leavingDemo() {
@@ -700,6 +802,8 @@ for (const k of [
   'leaving',
   'relock',
   'leavingDemo',
+  'limit',
+  'recovery',
   'update',
   'settings',
   'payLink',

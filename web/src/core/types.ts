@@ -14,6 +14,8 @@ export interface Setup {
   alarm: boolean;
   /** Creates an alert contact link. */
   watch: boolean;
+  /** Daily limit of the real account. Null for none. */
+  limit: Micro | null;
 }
 
 /** 0 is the open account, 1 its decoy, 2 its second decoy. */
@@ -25,6 +27,26 @@ export interface Change {
   hold?: Micro;
   alarm?: boolean;
 }
+
+/** Daily limit of the open account. Null means no limit. */
+export interface Limit {
+  amount: Micro | null;
+  /** Sent, withdrawn or moved to a decoy today. */
+  used: Micro;
+  /** A higher limit that applies later. */
+  next: { amount: Micro | null; at: number } | null;
+}
+
+/** What can still leave the account today. Null means no limit. */
+export const leftToday = ({ amount, used }: Limit): Micro | null =>
+  amount === null ? null : amount > used ? amount - used : 0n;
+
+/** Suggested at signup. A decoy starts with it too, so both look like a normal account. */
+export const START_LIMIT: Micro = 1_000_000_000n;
+/** Time until a higher daily limit applies. */
+export const LIMIT_WAIT = 3 * 86_400_000;
+/** Time until a PIN requested without the current one applies. */
+export const PIN_WAIT = 7 * 86_400_000;
 
 export type EntryKind =
   | 'got'
@@ -76,6 +98,9 @@ export interface Opened {
   asked: number | null;
   /** True when the waiting period is over and this is the real account. */
   ready: boolean;
+  limit: Limit;
+  /** Time at which a requested PIN would have applied. Public on-chain. */
+  pinAt: number | null;
 }
 
 /** Waiting period for a new fake PIN. */
@@ -113,6 +138,11 @@ export interface Bank {
   letter(pin: string, atLeast: Micro, on: OnStage): Promise<{ opened: Opened; link: string }>;
   change(pin: string, box: Box, change: Change, on: OnStage): Promise<Opened>;
   ask(pin: string, on: OnStage): Promise<Opened>;
+  setLimit(pin: string, amount: Micro | null, on: OnStage): Promise<Opened>;
+  /** Requests a new PIN without the current one. Returns the time it applies. */
+  recover(pin: string, on: OnStage): Promise<number>;
+  /** Time at which a requested PIN applies, or null. */
+  pinRequest(): Promise<number | null>;
   takeOut(pin: string, to: Address, amount: Micro, on: OnStage): Promise<Opened>;
   /** True when a withdrawal is waiting for its payout. */
   unpaid(): boolean;

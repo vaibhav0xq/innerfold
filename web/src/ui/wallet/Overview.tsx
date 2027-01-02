@@ -63,6 +63,18 @@ export function Notices() {
           Your fake PIN was used on {moment(opened.tripped)}. This account was hidden for 24 hours.
         </p>
       )}
+      {opened.pinAt !== null && (
+        <p className="notice">
+          A new PIN was requested for this wallet. Opening your account with your PIN stops it. If
+          it was not you, someone else can use your wallet app.
+        </p>
+      )}
+      {opened.limit.next && (
+        <p className="notice">
+          Your daily limit goes up on {moment(opened.limit.next.at)}. If you did not ask for this,
+          cancel it in Settings.
+        </p>
+      )}
       {bare && (
         <div className="notice">
           <p>Your decoy account is empty. A small balance makes it more believable.</p>

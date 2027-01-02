@@ -241,8 +241,8 @@ export function How() {
               unknown PINs all produce the same kind of record.
             </p>
             <p>
-              We tested seven cases from the same starting point. Each used 3,082,518 gas and wrote
-              107 events.
+              We tested seven cases from the same starting point. Each used 3,705,165 gas and wrote
+              135 events.
             </p>
           </div>
         </section>
@@ -258,7 +258,14 @@ export function How() {
         <section className="topic">
           <h2>Known limits</h2>
           <ul>
-            <li>PINs cannot be recovered or reset.</li>
+            <li>
+              A daily limit protects your real account only if you keep it low. Someone who knows
+              your PIN can take that amount every day until you move your funds.
+            </li>
+            <li>
+              A new PIN can be requested with your wallet alone. It applies after 7 days unless your
+              current PIN is entered, so open your account at least once a week.
+            </li>
             <li>The contract has not been audited. Use test funds only.</li>
             <li>
               Encryption keys are held by a network run by Zama and its partners. If enough of them

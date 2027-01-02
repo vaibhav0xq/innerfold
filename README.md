@@ -48,6 +48,8 @@ CertiK counted 52 verified physical attacks on crypto holders in the first half 
 | **Decoy accounts** | Up to two fake PINs, each with its own balance and history |
 | **Private payments** | Encrypted amount and four listed recipients, only one of which is paid |
 | **Silent alarm** | Real account looks empty for 24 hours after a fake PIN is used, even with the real PIN |
+| **Daily limit** | Encrypted cap on what leaves the real account. Raising it takes 3 days, so even the real PIN cannot empty it |
+| **PIN recovery** | New PIN after 7 days with the wallet alone. Entering the current PIN stops the request |
 | **Alert contact** | Private page that warns one person when an alarm PIN was used |
 | **Proof of funds** | Letter that confirms a minimum balance without revealing it |
 | **Payment links** | Accept deposits from any BNB Chain wallet |
@@ -80,7 +82,10 @@ sequenceDiagram
     K-->>B: Balance and history of the open slot
 ```
 
-- **One function for everything.** Unlocking, paying, creating a letter and entering a wrong PIN all call `visit`. In tests, seven cases from the same state each used 3,082,518 gas and wrote 107 events.
+- **One function for everything.** Unlocking, paying, creating a letter and entering a wrong PIN all call `visit`. In tests, seven cases from the same state each used 3,705,165 gas and wrote 135 events.
+- **Daily limit.** Payments, withdrawals and transfers to a decoy count toward one encrypted limit. Above it the contract moves zero instead of reverting, so nobody can see that a limit exists. A lower limit applies at once, a higher one after 3 days.
+- **Recovery.** `recover` stores a new encrypted PIN that replaces the old one after 7 days. Entering the current PIN cancels it under encryption. The call also cancels a waiting limit increase, so the wallet owner can stop a thief who changed the PIN.
+- **Parallel work.** Payments are one encrypted amount and one encrypted seat. Sums are trees. The longest chain of dependent FHE operations in a visit fell from 1,922,000 to 849,000 HCU, which shortens the wait for the coprocessor.
 - **Session keys.** FHEVM decryption permissions are permanent. Results are granted to a key that is generated per session and discarded on lock. The account's own address can never decrypt its balance.
 - **Small payments.** Payments up to $20 settle into the slot opened next, so sending a few dollars does not reveal which account is open.
 - **Private history.** Notes are encrypted with a key per slot. Without it they are indistinguishable from the random bytes other visits store.
@@ -94,13 +99,15 @@ sequenceDiagram
 | PINs and which one was entered | Time of each action |
 | Amounts of payments between accounts | Amounts of deposits and withdrawals |
 | Which of four recipients was paid | Four listed recipients |
-| Whether a fake PIN or alarm is set | Number of PIN attempts per day |
+| Whether a fake PIN, alarm or limit is set | Number of PIN attempts per day |
+| | Requests for a new PIN |
 
 ### Who can decrypt
 
 | Value | Key that can decrypt it |
 | --- | --- |
 | Balance, history key and received amounts of the opened account | Session key of that unlock |
+| Daily limit, amount used today and waiting increase | Session key, only after the real PIN |
 | Balances and settings of decoy accounts | Session key, only after the real PIN |
 | PINs | No user key |
 | Time of the last alarm | Session key after the real PIN and the alert contact, if one is set |
@@ -129,7 +136,6 @@ No owner, no admin functions and no upgrade path. Not audited, test funds only.
 1. **Audit** of the contract and of the app rules that protect decoy accounts.
 2. **Production token.** The contract takes the confidential token as a constructor argument. Testnet uses Zama's test dollar.
 3. **Network settings.** Zama's SDK already includes BNB Smart Chain mainnet. The app needs its chain, RPC and token addresses.
-4. **PIN recovery.** A forgotten real PIN locks the balance today. Real money needs a delayed recovery that does not reveal a fake PIN.
 
 ## Run it
 
@@ -179,8 +185,8 @@ npm test                                           # website and demo wallet
 npm run test:onchain                               # account lifecycle, needs local chain
 ```
 
-- **Contract:** equal gas and events for every PIN, decryption permissions, silent alarm and conservation of funds under random actions.
-- **Python model:** second implementation of the contract rules without dependencies. Replays 25 recorded sequences from the app and compares every decrypted result.
+- **Contract:** equal gas and events for every PIN, decryption permissions, silent alarm, daily limit, recovery and conservation of funds under random actions.
+- **Python model:** second implementation of the contract rules without dependencies. Replays 25 recorded sequences from the app and compares every decrypted result. A simulated thief with the real PIN tries random actions and never gets more than the daily limit.
 - **Browser:** account lifecycle, rejected and switched wallets, concurrent tabs, decoy consistency, accessibility and contrast. Needs Chrome.
 
 ## Limitations
@@ -188,7 +194,9 @@ npm run test:onchain                               # account lifecycle, needs lo
 - A decoy account does not show payments above $20 from other people. An attacker who sends more and then forces an unlock could notice.
 - A technical attacker with the unlocked device can detect a decoy, because its decrypted decoy fields are zero.
 - Adding a fake PIN after signup takes 24 hours in every account. This is enforced by the app, not by the contract.
-- PINs cannot be reset.
+- A thief who knows the real PIN can take the daily limit each day until the owner reacts.
+- A thief with the wallet can request a new PIN. The owner has to open the account within 7 days to stop it.
+- The daily limit of a decoy is enforced by the app, not by the contract.
 - Unlocking takes 15 to 20 seconds after the transaction on testnet. Most of it is the time Zama needs to compute the encrypted result.
 - A proof of funds letter shows an account and a minimum at one point in time. It does not identify the owner.
 - Decryption relies on the Zama KMS. A colluding threshold of its operators could read balances.

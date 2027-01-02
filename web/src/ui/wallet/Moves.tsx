@@ -10,13 +10,28 @@ import {
 import { contacts, nameOf } from '../../core/demo';
 import { payLink } from '../../core/links';
 import { money, parse, short, usd, wrongAddress } from '../../core/money';
-import type { Address, Wallet } from '../../core/types';
+import { leftToday, type Address, type Wallet } from '../../core/types';
 import { useApp } from '../../state/app';
 import { Avatar } from './Avatar';
 import { Back, Button, Copy, Field, Progress, Qr, TextButton } from '../controls';
 
 const Rail = createContext(false);
 export const InRail = Rail.Provider;
+
+const Room = ({
+  money: m,
+  left,
+  hidden,
+}: {
+  money: bigint;
+  left: bigint | null;
+  hidden: boolean;
+}) => (
+  <>
+    Available: {hidden ? '••••••' : money(m)}
+    {left !== null && left < m && `, ${hidden ? '••••' : money(left)} today`}
+  </>
+);
 
 const useFocus = () => {
   const { view } = useApp();
@@ -72,6 +87,8 @@ export function Send({ onBack, onOut }: { onBack(): void; onOut(): void }) {
   const wrong = wrongAddress(to);
   const good = !wrong;
   const tooMuch = amount !== null && opened !== null && amount > opened.money;
+  const left = opened ? leftToday(opened.limit) : null;
+  const over = amount !== null && left !== null && amount > left;
   if (!bank || !opened) return null;
   if (sent)
     return (
@@ -89,7 +106,7 @@ export function Send({ onBack, onOut }: { onBack(): void; onOut(): void }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!good || !amount || tooMuch) return;
+    if (!good || !amount || tooMuch || over) return;
     void run('send', async (on) => {
       const address = to.trim() as Address;
       show(await bank.pay(pin, address, amount, label || (nameOf(address) ?? ''), on));
@@ -114,8 +131,10 @@ export function Send({ onBack, onOut }: { onBack(): void; onOut(): void }) {
               <span className="bad">Enter an amount like 12.50</span>
             ) : tooMuch ? (
               <span className="bad">Amount exceeds your balance of {money(opened.money)}</span>
+            ) : over ? (
+              <span className="bad">Above your daily limit. {money(left!)} left today.</span>
             ) : (
-              `Available: ${hidden ? '••••••' : money(opened.money)}`
+              <Room money={opened.money} left={left} hidden={hidden} />
             )
           }
         />
@@ -162,7 +181,11 @@ export function Send({ onBack, onOut }: { onBack(): void; onOut(): void }) {
           {doing === 'send' ? (
             <Progress stage={stage} asks={bank.asks} wallet={bank.walletName} />
           ) : (
-            <Button wide type="submit" disabled={!good || !amount || tooMuch || Boolean(doing)}>
+            <Button
+              wide
+              type="submit"
+              disabled={!good || !amount || tooMuch || over || Boolean(doing)}
+            >
               {amount && !tooMuch ? `Send ${money(amount)}` : 'Send'}
             </Button>
           )}
@@ -351,9 +374,11 @@ export function TakeOut({ onBack }: { onBack(): void }) {
   const wrong = wrongAddress(to);
   const good = !wrong;
   const tooMuch = amount !== null && amount > opened.money;
+  const today = leftToday(opened.limit);
+  const over = amount !== null && today !== null && amount > today;
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!good || !amount || tooMuch) return;
+    if (!good || !amount || tooMuch || over) return;
     void run('out', async (on) => {
       show(await bank.takeOut(pin, to.trim() as Address, amount, on));
       setLeft(amount);
@@ -378,8 +403,10 @@ export function TakeOut({ onBack }: { onBack(): void }) {
               <span className="bad">Enter an amount like 12.50</span>
             ) : tooMuch ? (
               <span className="bad">Amount exceeds your balance of {money(opened.money)}</span>
+            ) : over ? (
+              <span className="bad">Above your daily limit. {money(today!)} left today.</span>
             ) : (
-              `Available: ${hidden ? '••••••' : money(opened.money)}`
+              <Room money={opened.money} left={today} hidden={hidden} />
             )
           }
         />
@@ -408,7 +435,11 @@ export function TakeOut({ onBack }: { onBack(): void }) {
           {doing === 'out' ? (
             <Progress stage={stage} asks={bank.asks} wallet={bank.walletName} />
           ) : (
-            <Button wide type="submit" disabled={!good || !amount || tooMuch || Boolean(doing)}>
+            <Button
+              wide
+              type="submit"
+              disabled={!good || !amount || tooMuch || over || Boolean(doing)}
+            >
               {amount && !tooMuch ? `Withdraw ${money(amount)}` : 'Withdraw'}
             </Button>
           )}

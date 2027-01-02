@@ -25,6 +25,7 @@ const PEOPLE = ['ann', 'ben', 'cas', 'dov'];
 const PINS = [274951, 880011, 605040];
 const DOLLARS = [0, 1, 19, 20, 21, 300, 5000];
 const KEEP = 2n ** 64n - 1n;
+const KEEP_LIMIT = KEEP - 1n;
 const NOTE = ['0x', '0x', '0x'];
 
 const view = (s) => ({
@@ -34,6 +35,10 @@ const view = (s) => ({
   decoy_mode: s.fakeMode,
   second_mode: s.secondMode,
   tripped: s.tripped,
+  limit: s.limit,
+  spent: s.spent,
+  next_limit: s.nextLimit,
+  limit_at: s.limitAt,
   first: s.first,
   shown: s.shown,
 });
@@ -44,8 +49,9 @@ const record = () => {
   const calls = [];
   for (const who of PEOPLE) {
     const modes = [1 + below(2), below(3)];
-    rules.create(who, PINS, modes, 'none');
-    calls.push({ do: 'create', now, who, pins: PINS, modes });
+    const limit = below(2) ? KEEP : 500_000_000n;
+    rules.create(who, PINS, modes, 'none', limit);
+    calls.push({ do: 'create', now, who, pins: PINS, modes, limit });
   }
   for (let i = 0; i < 60; i++) {
     now += pick([1, 600, 86_400]);
@@ -54,6 +60,11 @@ const record = () => {
     const amount = BigInt(pick(DOLLARS)) * 1_000_000n;
     const to = Array.from({ length: 4 }, () => pick(PEOPLE));
     const base = { now, who };
+    if (below(25) === 0) {
+      rules.recover(who, PINS[0]);
+      calls.push({ ...base, do: 'recover', pin: PINS[0] });
+      continue;
+    }
     switch (below(4)) {
       case 0: {
         const seat = below(6);
@@ -62,11 +73,11 @@ const record = () => {
         break;
       }
       case 1: {
-        const amounts = to.map(() => (below(2) ? amount : 0n));
+        const seat = below(6);
         const ask = BigInt(pick(DOLLARS)) * 1_000_000n;
-        const seen = rules.visit(who, { to, pin, amounts, ask, reader: who, note: NOTE });
+        const seen = rules.visit(who, { to, pin, seat, amount, ask, reader: who, note: NOTE });
         const { enough } = rules.visits(who).at(-1);
-        calls.push({ ...base, do: 'visit', pin, to, amounts, ask, enough, view: view(seen) });
+        calls.push({ ...base, do: 'visit', pin, to, seat, amount, ask, enough, view: view(seen) });
         break;
       }
       case 2: {
@@ -76,6 +87,7 @@ const record = () => {
           newPin: 0,
           amount: below(3) ? amount : KEEP,
           mode: below(3),
+          limit: below(2) ? KEEP_LIMIT : pick([amount, 500_000_000n, KEEP]),
           note: NOTE,
         };
         const { note, ...rest } = input;

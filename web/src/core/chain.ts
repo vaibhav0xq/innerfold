@@ -33,7 +33,7 @@ interface Ahead {
   until: number;
   visits: RawVisit[];
   arrivals: RawArrival[];
-  account: { born: number; triesLeft: number };
+  account: { born: number; triesLeft: number; pinAt: number };
 }
 
 export class ChainLedger implements Ledger {
@@ -87,12 +87,11 @@ export class ChainLedger implements Ledger {
   }
 
   private async readAccount() {
-    const [born, , , , , triesLeft] = await this.chain.readContract({
-      ...this.contract,
-      functionName: 'accountOf',
-      args: [this.me],
-    });
-    return { born: Number(born), triesLeft: Number(triesLeft) };
+    const [[born, , , , , triesLeft], pinAt] = await Promise.all([
+      this.chain.readContract({ ...this.contract, functionName: 'accountOf', args: [this.me] }),
+      this.chain.readContract({ ...this.contract, functionName: 'pinRequestOf', args: [this.me] }),
+    ]);
+    return { born: Number(born), triesLeft: Number(triesLeft), pinAt: Number(pinAt) * 1000 };
   }
 
   /** Reuses the list for a few minutes. It only supplies decoy recipients. */
@@ -212,20 +211,21 @@ export class ChainLedger implements Ledger {
   }
 
   async create(
-    input: { pins: readonly number[]; modes: readonly number[]; guard: Address },
+    input: { pins: readonly number[]; modes: readonly number[]; limit: Micro; guard: Address },
     on: OnStage,
   ) {
     const { handles: h, proof } = await this.seal(
       [
         ...input.pins.map((value) => ({ type: 'uint32' as const, value })),
         ...input.modes.map((value) => ({ type: 'uint8' as const, value })),
+        { type: 'uint64', value: input.limit },
       ],
       on,
     );
     const call = {
       ...this.contract,
       functionName: 'create',
-      args: [[h[0]!, h[1]!, h[2]!], [h[3]!, h[4]!], proof, input.guard],
+      args: [[h[0]!, h[1]!, h[2]!], [h[3]!, h[4]!], h[5]!, proof, input.guard],
     } as const;
     await this.send(
       on,
@@ -253,7 +253,7 @@ export class ChainLedger implements Ledger {
     this.ahead = {};
     const early = Promise.all([this.readVisits(), this.readArrivals()]).catch(() => null);
     const at = { blockNumber: block };
-    const [v, [born, , visits, arrivals, , triesLeft]] = await Promise.all([
+    const [v, [born, , visits, arrivals, , triesLeft], pinAt] = await Promise.all([
       this.chain
         .readContract({ ...this.contract, functionName: 'viewOf', args: [this.me], ...at })
         .catch(() =>
@@ -264,6 +264,7 @@ export class ChainLedger implements Ledger {
         .catch(() =>
           this.chain.readContract({ ...this.contract, functionName: 'accountOf', args: [this.me] }),
         ),
+      this.chain.readContract({ ...this.contract, functionName: 'pinRequestOf', args: [this.me] }),
     ]);
     const shown = v.shown.filter((h) => h !== ZERO);
     const names = [
@@ -276,6 +277,10 @@ export class ChainLedger implements Ledger {
       v.fakeMode,
       v.secondMode,
       v.tripped,
+      v.limit,
+      v.spent,
+      v.nextLimit,
+      v.limitAt,
       ...shown,
     ];
     const c = await locksmith(this.place).read(names, this.at, eye.key);
@@ -286,7 +291,11 @@ export class ChainLedger implements Ledger {
         until: Date.now() + 2000,
         visits: history[0],
         arrivals: history[1],
-        account: { born: Number(born), triesLeft: Number(triesLeft) },
+        account: {
+          born: Number(born),
+          triesLeft: Number(triesLeft),
+          pinAt: Number(pinAt) * 1000,
+        },
       };
     return {
       index: Number(visits) - 1,
@@ -299,8 +308,12 @@ export class ChainLedger implements Ledger {
       fakeMode: Number(c[6]),
       secondMode: Number(c[7]),
       tripped: Number(c[8]) * 1000,
+      limit: c[9]!,
+      spent: c[10]!,
+      nextLimit: c[11]!,
+      limitAt: c[12]!,
       first: Number(v.first),
-      shown: c.slice(9),
+      shown: c.slice(13),
     };
   }
 
@@ -309,7 +322,8 @@ export class ChainLedger implements Ledger {
     const { handles: h, proof } = await this.seal(
       [
         { type: 'uint32', value: input.pin },
-        ...input.amounts.map((value) => ({ type: 'uint64' as const, value })),
+        { type: 'uint8', value: input.seat },
+        { type: 'uint64', value: input.amount },
         { type: 'uint64', value: input.ask },
       ],
       on,
@@ -318,16 +332,7 @@ export class ChainLedger implements Ledger {
     const call = {
       ...this.contract,
       functionName: 'visit',
-      args: [
-        to,
-        h[0]!,
-        [h[1]!, h[2]!, h[3]!, h[4]!],
-        h[5]!,
-        proof,
-        eye.address,
-        input.reader,
-        input.note,
-      ],
+      args: [to, h[0]!, h[1]!, h[2]!, h[3]!, proof, eye.address, input.reader, input.note],
     } as const;
     const { blockNumber } = await this.send(
       on,
@@ -346,13 +351,14 @@ export class ChainLedger implements Ledger {
         { type: 'uint32', value: input.newPin },
         { type: 'uint64', value: input.amount },
         { type: 'uint8', value: input.mode },
+        { type: 'uint64', value: input.limit },
       ],
       on,
     );
     const call = {
       ...this.contract,
       functionName: 'arrange',
-      args: [h[0]!, h[1]!, h[2]!, h[3]!, h[4]!, proof, eye.address, input.note],
+      args: [h[0]!, h[1]!, h[2]!, [h[3]!, h[5]!], h[4]!, proof, eye.address, input.note],
     } as const;
     const { blockNumber } = await this.send(
       on,
@@ -463,6 +469,16 @@ export class ChainLedger implements Ledger {
       functionName: 'add',
       args: [input.amount, to, h[0]!, proof],
     } as const;
+    await this.send(
+      on,
+      (fee) => this.signer.writeContract({ ...call, ...fee }),
+      () => this.chain.estimateContractGas({ ...call, account: this.signer.account }),
+    );
+  }
+
+  async recover(pin: number, on: OnStage) {
+    const { handles: h, proof } = await this.seal([{ type: 'uint32', value: pin }], on);
+    const call = { ...this.contract, functionName: 'recover', args: [h[0]!, proof] } as const;
     await this.send(
       on,
       (fee) => this.signer.writeContract({ ...call, ...fee }),

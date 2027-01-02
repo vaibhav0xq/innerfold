@@ -217,8 +217,8 @@ export const facts = [
     text: 'The contract has no owner and cannot be changed. Nobody else can move your funds, including us.',
   },
   {
-    title: 'No PIN recovery',
-    text: 'We never see your PIN and cannot reset it. If you forget it, your funds cannot be recovered.',
+    title: 'PIN recovery takes 7 days',
+    text: 'We never see your PIN. If you forget it, request a new one from your wallet. Entering your current PIN stops the request.',
   },
   { title: 'Not audited yet', text: 'Use test funds only until an independent audit is complete.' },
 ] as const;
@@ -231,6 +231,10 @@ export const questions = (live: boolean): [question: string, answer: string][] =
   [
     'What if an attacker knows about fake PINs?',
     'You can set a second fake PIN with a separate balance. Every account has the same three slots on the blockchain, so nobody can see how many you use.',
+  ],
+  [
+    'What if someone forces out my real PIN?',
+    'They can only take your daily limit. Raising it takes 3 days and you can cancel it at any time, even if they changed your PIN.',
   ],
   [
     'Can people see my deposits?',

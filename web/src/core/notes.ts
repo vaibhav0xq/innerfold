@@ -14,7 +14,15 @@ import type { Hex, Micro } from './types';
  *   42       number of recorded arrivals, up to 2
  *   43..66   arrivals: index and amount
  */
-export const NOTE = { none: 0, paid: 1, letter: 2, change: 3, out: 4, opening: 5 } as const;
+export const NOTE = {
+  none: 0,
+  paid: 1,
+  letter: 2,
+  change: 3,
+  out: 4,
+  opening: 5,
+  limit: 6,
+} as const;
 export type NoteKind = (typeof NOTE)[keyof typeof NOTE];
 
 export interface Got {

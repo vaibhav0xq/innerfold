@@ -65,6 +65,12 @@ function Protection() {
       opened.second.set ? `${held(opened.second.money)} in decoy account` : 'Not set up',
       'security',
     ],
+    [
+      'clock',
+      'Daily limit',
+      opened.limit.amount === null ? 'No limit' : `${held(opened.limit.amount)} a day`,
+      'security',
+    ],
     ['person', 'Alert contact', 'Manage', 'security'],
   ];
   return (

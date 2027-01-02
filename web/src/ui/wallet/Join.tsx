@@ -2,6 +2,8 @@ import { useCallback, useState } from 'react';
 import { useApp } from '../../state/app';
 import { Button, Copy, Progress, TextButton, Toggle } from '../controls';
 import { Leaf } from '../Leaf';
+import { money } from '../../core/money';
+import { START_LIMIT } from '../../core/types';
 import { EASY } from './easy';
 import { PinScreen } from './PinScreen';
 
@@ -14,6 +16,7 @@ export function Join() {
   const [fake, setFake] = useState<string | null>(null);
   const [alarm, setAlarm] = useState(false);
   const [watch, setWatch] = useState(false);
+  const [limit, setLimit] = useState(true);
   const [link, setLink] = useState('');
   const [say, setSay] = useState('');
   const [shake, setShake] = useState(0);
@@ -54,7 +57,13 @@ export function Join() {
   const finish = () =>
     run('join', async (on) => {
       const made = await bank!.join(
-        { pin, fakePin: fake, alarm: alarm && Boolean(fake), watch: watch && Boolean(fake) },
+        {
+          pin,
+          fakePin: fake,
+          alarm: alarm && Boolean(fake),
+          watch: watch && Boolean(fake),
+          limit: limit ? START_LIMIT : null,
+        },
         on,
       );
       if (!made) return joined();
@@ -85,28 +94,35 @@ export function Join() {
     return (
       <Leaf>
         <div className="screen">
-          <h1>{fake ? 'Extra protection' : 'Review'}</h1>
-          {fake ? (
-            <div className="toggles">
-              <Toggle
-                label="Silent alarm"
-                on={alarm}
-                onChange={setAlarm}
-                hint="Your real account appears empty for 24 hours after your fake PIN is used."
-              />
-              <Toggle
-                label="Alert contact"
-                on={watch}
-                onChange={setWatch}
-                hint="One person gets a private page that warns them when your fake PIN is used."
-              />
-            </div>
-          ) : (
-            <p className="lead">You can add a fake PIN later in Settings. That takes 24 hours.</p>
-          )}
+          <h1>Extra protection</h1>
+          <div className="toggles">
+            <Toggle
+              label={`Daily limit of ${money(START_LIMIT)}`}
+              on={limit}
+              onChange={setLimit}
+              hint="Raising it takes 3 days, so nobody can take everything at once, even with your PIN."
+            />
+            {fake && (
+              <>
+                <Toggle
+                  label="Silent alarm"
+                  on={alarm}
+                  onChange={setAlarm}
+                  hint="Your real account appears empty for 24 hours after your fake PIN is used."
+                />
+                <Toggle
+                  label="Alert contact"
+                  on={watch}
+                  onChange={setWatch}
+                  hint="One person gets a private page that warns them when your fake PIN is used."
+                />
+              </>
+            )}
+          </div>
           <div className="foot">
             <p className="hint">
-              We cannot reset your PIN. If you forget it, your funds cannot be recovered.
+              If you forget your PIN, you can request a new one. That takes 7 days.
+              {!fake && ' You can add a fake PIN later in Settings. That takes 24 hours.'}
             </p>
             {doing ? (
               <Progress stage={stage} asks={bank!.asks} wallet={bank!.walletName} />

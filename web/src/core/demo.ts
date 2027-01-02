@@ -1,9 +1,11 @@
 import { getAddress } from 'viem';
 import { privateKeyToAddress } from 'viem/accounts';
+import { KEEP_LIMIT } from './ledger';
 import type { ArrangeInput, Ledger, RawArrival, RawView, RawVisit, VisitInput } from './ledger';
 import { NOTE, noise, seal } from './notes';
 import { Rules, TRIES, empty, fakeHandle, freeze, thaw, type World } from './rules';
 import { usd } from './money';
+import { START_LIMIT } from './types';
 import type { Address, Hex, Micro, OnStage, Stage, Wallet } from './types';
 
 /** In-memory ledger that follows the contract rules. Used by the demo wallet. */
@@ -37,7 +39,7 @@ interface Saved {
   sealed: Hex[];
 }
 
-const PLACE = 'innerfold.demo.3';
+const PLACE = 'innerfold.demo.4';
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const real = () => Math.floor(Date.now() / 1000);
 
@@ -72,7 +74,11 @@ export class DemoLedger implements Ledger {
     return this.with((r) => {
       const a = r.account(this.me);
       const today = Math.floor(Date.now() / 86_400_000);
-      return { born: a?.born ?? 0, triesLeft: TRIES - (a && a.day >= today ? a.tries : 0) };
+      return {
+        born: a?.born ?? 0,
+        triesLeft: TRIES - (a && a.day >= today ? a.tries : 0),
+        pinAt: (a?.freshAt ?? 0) * 1000,
+      };
     }, false);
   }
 
@@ -108,14 +114,14 @@ export class DemoLedger implements Ledger {
   }
 
   async create(
-    input: { pins: readonly number[]; modes: readonly number[]; guard: Address },
+    input: { pins: readonly number[]; modes: readonly number[]; limit: Micro; guard: Address },
     on: OnStage,
   ) {
     await this.steps(on, [
       ['seal', 350],
       ['chain', 450],
     ]);
-    await this.with((r) => r.create(this.me, input.pins, input.modes, input.guard));
+    await this.with((r) => r.create(this.me, input.pins, input.modes, input.guard, input.limit));
   }
 
   private async look(
@@ -165,6 +171,14 @@ export class DemoLedger implements Ledger {
     });
   }
 
+  async recover(pin: number, on: OnStage) {
+    await this.steps(on, [
+      ['seal', 220],
+      ['chain', 420],
+    ]);
+    await this.with((r) => r.recover(this.me, pin));
+  }
+
   unpaid() {
     return false;
   }
@@ -189,7 +203,8 @@ export class DemoLedger implements Ledger {
       r.visit(people[name]!, {
         to,
         pin: 1,
-        amounts: [0n, amount, 0n, 0n],
+        seat: 1,
+        amount: amount,
         ask: 0n,
         reader: this.me,
         note: noise(),
@@ -296,12 +311,13 @@ async function story(): Promise<Saved> {
     r.add(address, usd(400_000), [address, address, address, address], 0);
   }
   at(26, 11);
-  r.create(DEMO_ME, [me, fake, 9_000_001], [1, 0], DEMO_ME);
+  r.create(DEMO_ME, [me, fake, 9_000_001], [1, 0], DEMO_ME, START_LIMIT);
   r.add(DEMO_ME, usd(120_000), [p.Meera!, DEMO_ME, p.Laptop!, p.Coffee!], 1);
   const { key, fakeKey } = r.visit(DEMO_ME, {
     to: [p.Nina!, p.Coffee!, p.Arjun!, p.Meera!],
     pin: me,
-    amounts: [0n, 0n, 0n, 0n],
+    seat: 0,
+    amount: 0n,
     ...pay,
     note: noise(),
   });
@@ -320,13 +336,15 @@ async function story(): Promise<Saved> {
     newPin: 0,
     amount: usd(60),
     mode: 0,
+    limit: KEEP_LIMIT,
     note: await line(NOTE.opening, 60, '', 0, [], fakeKey),
   });
   at(19, 10);
   r.visit(DEMO_ME, {
     to: [p.Arjun!, p['Office rent']!, p.Nina!, p.Coffee!],
     pin: me,
-    amounts: [0n, usd(1_200), 0n, 0n],
+    seat: 1,
+    amount: usd(1_200),
     ...pay,
     note: await line(NOTE.paid, 1_200, 'Office rent', 1, [{ index: 0, amount: usd(120_000) }]),
   });
@@ -334,7 +352,8 @@ async function story(): Promise<Saved> {
   r.visit(p['Studio Nine']!, {
     to: [p.Laptop!, p.Meera!, DEMO_ME, p.Arjun!],
     pin: 1,
-    amounts: [0n, 0n, usd(14_000), 0n],
+    seat: 2,
+    amount: usd(14_000),
     ...pay,
     note: noise(),
   });
@@ -344,7 +363,8 @@ async function story(): Promise<Saved> {
   r.visit(DEMO_ME, {
     to: [p.Meera!, p.Nina!, p.Coffee!, p['Studio Nine']!],
     pin: me,
-    amounts: [0n, 0n, 0n, 0n],
+    seat: 0,
+    amount: 0n,
     ...pay,
     note: noise(),
   });
@@ -352,7 +372,8 @@ async function story(): Promise<Saved> {
   r.visit(DEMO_ME, {
     to: [p.Coffee!, p.Meera!, p.Laptop!, p.Arjun!],
     pin: fake,
-    amounts: [usd(4), 0n, 0n, 0n],
+    seat: 0,
+    amount: usd(4),
     ...pay,
     note: await line(NOTE.paid, 4, 'Coffee', 0, [], fakeKey),
   });
@@ -360,7 +381,8 @@ async function story(): Promise<Saved> {
   r.visit(DEMO_ME, {
     to: [p.Nina!, p.Coffee!, p.Laptop!, p['Office rent']!],
     pin: me,
-    amounts: [0n, 0n, usd(940), 0n],
+    seat: 2,
+    amount: usd(940),
     ...pay,
     note: await line(NOTE.paid, 940, 'Laptop', 2, [
       { index: 1, amount: usd(14_000) },
@@ -371,7 +393,8 @@ async function story(): Promise<Saved> {
   r.visit(DEMO_ME, {
     to: [p.Meera!, p.Arjun!, p.Coffee!, p.Nina!],
     pin: fake,
-    amounts: [0n, usd(8), 0n, 0n],
+    seat: 1,
+    amount: usd(8),
     ...pay,
     note: await line(NOTE.paid, 8, 'Lunch', 1, [], fakeKey),
   });
@@ -379,7 +402,8 @@ async function story(): Promise<Saved> {
   r.visit(p.Nina!, {
     to: [DEMO_ME, p.Laptop!, p['Office rent']!, p.Meera!],
     pin: 1,
-    amounts: [usd(2_500), 0n, 0n, 0n],
+    seat: 0,
+    amount: usd(2_500),
     ...pay,
     note: noise(),
   });

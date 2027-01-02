@@ -1,6 +1,8 @@
 import { generatePrivateKey, privateKeyToAddress } from 'viem/accounts';
 import {
   KEEP,
+  KEEP_LIMIT,
+  NEVER,
   NOBODY,
   SEATS,
   type Ledger,
@@ -12,7 +14,10 @@ import { letterLink, watchLink } from './links';
 import { MOST_GOT, NOTE, noise, seal, unseal, type Blob96, type Got, type Note } from './notes';
 import { below, bytes, deadPin, shuffle, toHex } from './random';
 import {
+  LIMIT_WAIT,
+  PIN_WAIT,
   Plain,
+  START_LIMIT,
   WAIT,
   type Address,
   type Bank,
@@ -21,6 +26,7 @@ import {
   type Entry,
   type FakeBox,
   type Hex,
+  type Limit,
   type Micro,
   type OnStage,
   type Opened,
@@ -34,7 +40,39 @@ const digits = (pin: string): number => {
   return Number(pin);
 };
 const same = (a: string | null, b: string | null) => a?.toLowerCase() === b?.toLowerCase();
-const nothing: readonly Micro[] = [0n, 0n, 0n, 0n];
+
+const orNone = (limit: Micro): Micro | null => (limit === NEVER ? null : limit);
+
+const realLimit = (view: RawView): Limit => ({
+  amount: orNone(view.limit),
+  used: view.spent,
+  next:
+    view.limitAt === NEVER
+      ? null
+      : { amount: orNone(view.nextLimit), at: Number(view.limitAt) * 1000 },
+});
+
+/** Applies the contract's rules to the notes of a decoy, so its setting behaves the same. */
+function decoyLimit(book: { visit: RawVisit; note: Note }[], now: number): Limit {
+  let amount: Micro | null = START_LIMIT;
+  let next: Limit['next'] = null;
+  const settle = (time: number) => {
+    if (next && next.at <= time) [amount, next] = [next.amount, null];
+  };
+  const day = (time: number) => Math.floor(time / 86_400_000);
+  let used = 0n;
+  for (const { visit, note } of book) {
+    settle(visit.time);
+    if (note.kind === NOTE.limit) {
+      const want = orNone(note.amount);
+      if (amount === null || (want !== null && want <= amount)) [amount, next] = [want, null];
+      else next = { amount: want, at: visit.time + LIMIT_WAIT };
+    } else if ((note.kind === NOTE.paid || note.kind === NOTE.out) && day(visit.time) === day(now))
+      used += note.amount;
+  }
+  settle(now);
+  return { amount, used, next };
+}
 
 /**
  * Stores one 96-byte note per account in localStorage. Holds an encrypted note or random bytes,
@@ -77,6 +115,7 @@ export class InnerfoldBank implements Bank {
     fake: Micro;
     second: Micro;
     got: Got[];
+    limit: Limit;
   } | null = null;
 
   constructor(private readonly ledger: Ledger) {
@@ -114,6 +153,7 @@ export class InnerfoldBank implements Bank {
       {
         pins: [digits(setup.pin), setup.fakePin ? digits(setup.fakePin) : deadPin(), deadPin()],
         modes: [setup.fakePin ? (setup.alarm ? 2 : 1) : 0, 0],
+        limit: setup.limit ?? NEVER,
         guard: secret ? privateKeyToAddress(secret) : NOBODY,
       },
       on,
@@ -127,7 +167,8 @@ export class InnerfoldBank implements Bank {
       {
         to,
         pin: digits(pin),
-        amounts: nothing,
+        seat: 0,
+        amount: 0n,
         ask: 0n,
         reader: this.stranger(),
         note: this.slip.take(),
@@ -142,6 +183,7 @@ export class InnerfoldBank implements Bank {
     if (same(to, this.me)) throw new Plain('You cannot send to your own address.');
     if (amount <= 0n) throw new Plain('Enter an amount.');
     if (amount > now.money) throw new Plain('Amount exceeds your balance.');
+    this.within(amount);
     const seats = shuffle(await this.crowd([to]));
     const seat = seats.findIndex((a) => same(a, to));
     const note = await seal({ kind: NOTE.paid, seat, amount, label, got: now.got }, now.key);
@@ -149,7 +191,8 @@ export class InnerfoldBank implements Bank {
       {
         to: seats,
         pin: digits(pin),
-        amounts: seats.map((_, i) => (i === seat ? amount : 0n)),
+        seat,
+        amount,
         ask: 0n,
         reader: this.stranger(),
         note,
@@ -174,7 +217,8 @@ export class InnerfoldBank implements Bank {
       {
         to: await this.crowd([]),
         pin: digits(pin),
-        amounts: nothing,
+        seat: 0,
+        amount: 0n,
         ask: atLeast,
         reader: privateKeyToAddress(secret),
         note,
@@ -196,6 +240,7 @@ export class InnerfoldBank implements Bank {
     // Transfers to a decoy are recorded with the decoy key so its history matches its balance.
     const theirs = box === 1 ? now.fakeKey : box === 2 ? now.secondKey : 0n;
     const more = change.hold === undefined ? 0n : change.hold - (box === 1 ? now.fake : now.second);
+    if (more > 0n) this.within(more);
     // Seat 1 marks a withdrawal from the decoy.
     const note =
       theirs && more !== 0n
@@ -211,6 +256,7 @@ export class InnerfoldBank implements Bank {
         newPin: change.pin ? digits(change.pin) : 0,
         amount: change.hold ?? KEEP,
         mode: change.alarm === undefined ? (box > 0 && change.pin ? 1 : 0) : change.alarm ? 2 : 1,
+        limit: KEEP_LIMIT,
         note,
       },
       on,
@@ -224,16 +270,48 @@ export class InnerfoldBank implements Bank {
     const note = await seal({ kind: NOTE.change, seat: 1, got: now.got }, now.key);
     return this.still(
       await this.ledger.arrange(
-        { pin: digits(pin), step: 1, newPin: 0, amount: KEEP, mode: 0, note },
+        { pin: digits(pin), step: 1, newPin: 0, amount: KEEP, mode: 0, limit: KEEP_LIMIT, note },
         on,
       ),
     );
+  }
+
+  /** Lower limits apply at once. Higher ones wait three days. The current limit cancels a wait. */
+  async setLimit(pin: string, amount: Micro | null, on: OnStage): Promise<Opened> {
+    const now = this.session();
+    const limit = amount ?? NEVER;
+    // A decoy shows the same setting. Its limit lives only in these notes.
+    const note = await seal({ kind: NOTE.limit, amount: limit, got: now.got }, now.key);
+    now.got = [];
+    return this.still(
+      await this.ledger.arrange(
+        { pin: digits(pin), step: 0, newPin: 0, amount: KEEP, mode: 0, limit, note },
+        on,
+      ),
+    );
+  }
+
+  async recover(pin: string, on: OnStage): Promise<number> {
+    await this.ledger.recover(digits(pin), on);
+    return (await this.pinRequest()) ?? Date.now() + PIN_WAIT;
+  }
+
+  async pinRequest(): Promise<number | null> {
+    return (await this.ledger.account()).pinAt || null;
+  }
+
+  /** The contract moves nothing above the limit, so stop before sending. */
+  private within(amount: Micro): void {
+    const { limit } = this.session();
+    if (limit.amount !== null && limit.used + amount > limit.amount)
+      throw new Plain('This is above your daily limit.');
   }
 
   async takeOut(pin: string, to: Address, amount: Micro, on: OnStage): Promise<Opened> {
     const now = this.session();
     if (amount <= 0n) throw new Plain('Enter an amount.');
     if (amount > now.money) throw new Plain('Amount exceeds your balance.');
+    this.within(amount);
     const note = await seal({ kind: NOTE.out, amount, got: now.got }, now.key);
     now.got = [];
     return this.still(await this.ledger.takeOut({ pin: digits(pin), amount, to, note }, on));
@@ -349,6 +427,9 @@ export class InnerfoldBank implements Bank {
       if (amount > 0n && !seen.has(view.first + i)) fresh.push({ index: view.first + i, amount });
     });
 
+    const limit = view.fakeKey
+      ? realLimit(view)
+      : decoyLimit(mine, visits.at(-1)?.time ?? Date.now());
     if (view.key) {
       this.open_ = {
         key: view.key,
@@ -358,6 +439,7 @@ export class InnerfoldBank implements Bank {
         fake: view.fake,
         second: view.second,
         got: fresh.slice(-MOST_GOT),
+        limit,
       };
       if (fresh.length) this.slip.leave(await seal({ got: this.open_.got }, view.key));
     } else {
@@ -396,6 +478,8 @@ export class InnerfoldBank implements Bank {
       second,
       tripped: view.tripped || null,
       triesLeft: account.triesLeft,
+      limit,
+      pinAt: account.pinAt || null,
     };
   }
 

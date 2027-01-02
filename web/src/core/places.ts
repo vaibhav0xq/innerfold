@@ -27,7 +27,7 @@ const make = (p: Omit<Place, 'client'>): Place => ({
   }) as PublicClient,
 });
 
-const LAUNCHED = 'innerfold.launched';
+const LAUNCHED = 'innerfold.launched.2';
 /** A contract deployed from /launch is used on this device until live.json is set. */
 function launched(): Address | null {
   try {

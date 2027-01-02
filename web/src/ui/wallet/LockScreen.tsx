@@ -3,6 +3,7 @@ import { short } from '../../core/money';
 import { useApp } from '../../state/app';
 import { Button, Progress, TextButton } from '../controls';
 import { Keypad } from './Keypad';
+import { Recover } from './Recover';
 import { Sunlight } from './Sunlight';
 import { useDemoPins, useUnlock } from './useUnlock';
 
@@ -53,7 +54,14 @@ function LockCard({ leaving, onDigits }: { leaving: boolean; onDigits(count: num
   const { bank, look, view, setGate, doing, stage, error } = useApp();
   const { typed, shake } = useUnlock();
   const { demo, pins, changed, reset } = useDemoPins();
+  const [lost, setLost] = useState(false);
   if (!bank) return null;
+  if (lost)
+    return (
+      <section className="pane unlock">
+        <Recover onDigits={onDigits} onBack={() => setLost(false)} />
+      </section>
+    );
   return (
     <section className="pane unlock">
       <header>
@@ -105,6 +113,11 @@ function LockCard({ leaving, onDigits }: { leaving: boolean; onDigits(count: num
             <span>Decoy account</span>
           </button>
         </div>
+      )}
+      {!leaving && (
+        <TextButton onClick={() => setLost(true)} disabled={Boolean(doing)}>
+          Forgot PIN?
+        </TextButton>
       )}
     </section>
   );

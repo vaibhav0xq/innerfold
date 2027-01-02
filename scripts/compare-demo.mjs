@@ -75,11 +75,12 @@ for (const [i, p] of people.entries()) {
   const input = {
     pins: [258013, 111111, 222222],
     modes: i ? [1, 2] : [2, 0],
+    limit: i ? KEEP : 3_000n * U,
     guard: '0x0000000000000000000000000000000000000000',
   };
   await p.create(input, quiet);
   await tick();
-  rules.create(p.me, input.pins, input.modes, input.guard);
+  rules.create(p.me, input.pins, input.modes, input.guard, input.limit);
   await p.faucet(quiet);
   await rpc('anvil_setBalance', [p.me, '0x56bc75e2d63100000']);
   for (let k = 0; k < 9; k++) await p.faucet(quiet);
@@ -97,7 +98,7 @@ for (let m = 0; m < moves; m++) {
   }
   const p = people[dice(2)],
     pin = PINS[dice(5)],
-    what = dice(9),
+    what = dice(10),
     note = noise();
   let real = null,
     demo = null,
@@ -113,10 +114,8 @@ for (let m = 0; m < moves; m++) {
     const input = {
       to: seats(),
       pin,
-      amounts: Array.from(
-        { length: 4 },
-        () => [0n, small(25), small(6000), KEEP - BigInt(dice(1000))][dice(4)],
-      ),
+      seat: dice(6),
+      amount: [0n, small(25), small(6000), KEEP - BigInt(dice(1000))][dice(4)],
       ask: small(9000),
       reader: strangers[0],
       note,
@@ -132,11 +131,18 @@ for (let m = 0; m < moves; m++) {
       newPin: 0,
       amount: dice(3) ? small(3000) : KEEP,
       mode: dice(3),
+      limit: [KEEP - 1n, KEEP - 1n, small(3000), KEEP][dice(4)],
       note,
     };
     real = await p.arrange(input, quiet);
     await tick();
     demo = rules.arrange(p.me, input);
+  } else if (what === 8) {
+    name = 'recover';
+    const fresh = PINS[dice(5)];
+    await p.recover(fresh, quiet);
+    await tick();
+    rules.recover(p.me, fresh);
   } else {
     name = 'payout';
     const input = { pin, amount: small(2000), to: strangers[1], note };
@@ -155,6 +161,10 @@ for (let m = 0; m < moves; m++) {
     fakeMode: v.fakeMode,
     secondMode: v.secondMode,
     tripped: v.tripped,
+    limit: v.limit,
+    spent: v.spent,
+    nextLimit: v.nextLimit,
+    limitAt: v.limitAt,
     first: v.first,
     shown: v.shown.join(),
     key: v.key !== 0n,

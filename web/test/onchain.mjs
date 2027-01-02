@@ -330,6 +330,37 @@ if (how === 'wallet') {
   await tap(p, 'Done');
   await tap(p, 'Add');
   ok('the normal wallet got it', await until(p, 'balance: $5,110'), await text(p));
+  await tap(p, 'Home');
+  await tap(p, 'Withdraw');
+  await fill(p, '.big input', '2000');
+  ok(
+    'the daily limit from signup applies',
+    await until(p, 'Above your daily limit'),
+    await text(p),
+  );
+  await tap(p, 'Settings');
+  await tap(p, 'Change limit');
+  await p.$eval('.big input', (e) => e.select());
+  await p.type('.big input', '3000');
+  await go(p);
+  ok('a higher limit waits on the contract', await until(p, 'Changes to $3,000'), await text(p));
+  await tap(p, 'Lock');
+  await unlock(p);
+  await tap(p, 'Forgot PIN?');
+  await wait(500);
+  await tap(p, 'Choose new PIN');
+  await pin(p, '314159');
+  await until(p, 'Confirm new PIN');
+  await pin(p, '314159');
+  ok('requests a new PIN', await until(p, 'New PIN requested'), await text(p));
+  await tap(p, 'Back');
+  await rpc('evm_increaseTime', [7 * 86400 + 60]);
+  await rpc('evm_mine');
+  await unlock(p);
+  await pin(p, '314159');
+  ok('the new PIN opens the account a week later', await until(p, '$4,795'), await text(p));
+  await tap(p, 'Settings');
+  ok('and the request cancelled the higher limit', await until(p, '$1,000 a day'), await text(p));
 } else {
   const p = await browser.newPage();
   await p.close();
