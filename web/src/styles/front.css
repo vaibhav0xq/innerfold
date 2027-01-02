@@ -941,6 +941,104 @@ details p {
   }
 }
 
+.robbery {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 48px clamp(32px, 7vw, 150px);
+  min-height: 100svh;
+  padding: clamp(90px, 10vw, 180px) var(--gut);
+  background: var(--ink);
+  color: #fff;
+}
+.robbery-said p {
+  max-width: 24em;
+  margin-top: 1.3em;
+  font-size: clamp(18px, 1.5vw, 27px);
+  line-height: 1.34;
+}
+.stay {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 24px;
+  font-size: clamp(16px, 1.12vw, 20px);
+}
+.stay > div {
+  display: flex;
+}
+.stay button {
+  padding: 12px 20px 11px;
+  background: rgb(255 255 255 / 0.1);
+  font-weight: 550;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+.stay [aria-checked='true'] {
+  background: #fff;
+  color: var(--ink);
+}
+.left-over {
+  margin-top: clamp(30px, 3.4vw, 60px);
+}
+.robbery h3 {
+  font-size: clamp(18px, 1.3vw, 24px);
+  font-weight: 500;
+}
+.left-sum {
+  margin: 0.1em 0 0.18em;
+  font-size: clamp(18px, 1.5vw, 27px);
+}
+.left-sum b {
+  margin-right: 0.08em;
+  font-size: 3.6em;
+  font-weight: 500;
+  font-stretch: 84%;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.left-over:not([data-safe='true']) .left-sum {
+  color: #ff7a66;
+}
+.left-over > i {
+  display: block;
+  height: 12px;
+  background: rgb(255 255 255 / 0.14);
+}
+.left-over > i > i {
+  display: block;
+  height: 100%;
+  background: #8ea2ff;
+  transform-origin: left;
+  transition: transform 500ms var(--out);
+}
+.left-over small {
+  display: block;
+  margin-top: 12px;
+  font-size: clamp(16px, 1.12vw, 20px);
+  color: rgb(255 255 255 / 0.74);
+}
+.robbery-note {
+  max-width: 34em;
+  margin-top: clamp(28px, 3vw, 52px);
+  font-size: 16px;
+  color: rgb(255 255 255 / 0.66);
+}
+@media (max-width: 899px) {
+  .robbery {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stay > div {
+    width: 100%;
+  }
+  .stay button {
+    flex: 1;
+    padding-inline: 6px;
+  }
+}
 .product {
   padding: clamp(80px, 9vw, 170px) var(--gut) 0;
   background: var(--sun);
@@ -1071,6 +1169,98 @@ details p {
 }
 .window .ways {
   margin-top: clamp(22px, 3.4vh, 40px);
+}
+.film.play .set picture {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.film.play .set img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 100% 50%;
+}
+.film.play .other {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 420ms ease;
+}
+.film.play .other[data-on='true'] {
+  opacity: 1;
+}
+.film .pin-play {
+  pointer-events: auto;
+}
+.film .pin-play + .ways {
+  margin-top: clamp(16px, 2.4vh, 28px);
+}
+.pin-play {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: min(25em, 100%);
+  margin-top: clamp(18px, 2.8vh, 32px);
+  background: #fff;
+  color: var(--ink);
+  font-size: clamp(16px, 1.12vw, 20px);
+}
+.pin-play button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding: 14px 18px 13px;
+  text-align: left;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+.pin-play small {
+  grid-column: 1 / -1;
+  font-size: 0.86em;
+  opacity: 0.72;
+}
+.pin-play b {
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+.pin-play span {
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+}
+.pin-play [aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+.pin-play button:active {
+  opacity: 0.86;
+}
+@media (max-width: 899px) {
+  .wide-only {
+    display: none;
+  }
+  .pin-play button {
+    padding: 10px 14px 9px;
+  }
+  .pin-play + .ways {
+    gap: 8px;
+  }
+  .pin-play + .ways .btn.plain {
+    background: #fff;
+    color: var(--ink);
+  }
+  .pin-play + .ways .btn.plain > span {
+    padding-inline: 20px;
+    text-decoration: none;
+  }
+  .stay button {
+    text-align: center;
+  }
+}
+.window .pin-play + .ways {
+  margin-top: clamp(16px, 2.4vh, 28px);
 }
 .load {
   position: absolute;

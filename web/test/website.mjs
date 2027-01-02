@@ -78,6 +78,26 @@ const says = (where, text) =>
     x.textContent.includes(text),
   );
 
+/** Both PINs on the first screen and the robbery example. */
+async function plays(page, until, shown) {
+  const press = (i) =>
+    page.evaluate((i) => document.querySelectorAll('.pin-play button')[i].click(), i);
+  await press(1);
+  ok('the fake PIN on the first screen shows the decoy', await until(shown, 5000, true));
+  await press(0);
+  ok('and the real PIN brings the money back', await until(shown, 5000, false));
+  const left = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('.left-sum b')].map((b) => b.textContent).join(' '),
+    );
+  await page.evaluate(() => document.querySelectorAll('.stay button')[2].click());
+  ok(
+    'two days of robbery cost three daily limits at most',
+    (await left()) === '$0 $181,300',
+    await left(),
+  );
+}
+
 async function deep() {
   const { page, to, until, tap, tone, done } = await open('/?look=vault&inspect');
   const at = (place, p) =>
@@ -90,6 +110,8 @@ async function deep() {
       place,
       p,
     );
+  await until(() => document.documentElement.dataset.ready === 'yes', 30000);
+  await plays(page, until, (decoy) => window.__journey.swap === (decoy ? 1 : 0));
   ok(
     'the title is there before the 3D world',
     (await page.evaluate(() =>
@@ -222,6 +244,11 @@ async function deep() {
 
 async function flat() {
   const { page, to, until, tap, near, html, tone, done } = await open('/?look=simple');
+  await plays(
+    page,
+    until,
+    (decoy) => document.querySelector('.other').dataset.on === String(decoy),
+  );
   ok(
     'no 3D is loaded in the simple look',
     await page.evaluate(() => !document.querySelector('canvas.scene')),

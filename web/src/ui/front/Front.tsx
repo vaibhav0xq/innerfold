@@ -13,6 +13,7 @@ import {
   Setup,
   Statement,
 } from './Sections';
+import { Robbery } from './Robbery';
 import { Wall } from './Wall';
 import { End, Night, Story, World } from './World';
 
@@ -27,6 +28,7 @@ export function Front() {
           <Cases />
           <Receipts />
           <Night />
+          <Robbery />
           <Statement />
           <Product />
           <Setup />
@@ -48,6 +50,7 @@ export function Front() {
         <Receipts />
         <Alarm />
         <More />
+        <Robbery />
         <Statement />
         <Product />
         <Setup />

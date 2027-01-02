@@ -90,6 +90,9 @@ export class Journey {
   private upright = false;
   private scale = 1;
   private slow = 0;
+  /** First screen: 0 shows the real account, 1 the decoy. */
+  private swap = 0;
+  private decoy = false;
   private readonly mouse = { x: 0, y: 0, tx: 0, ty: 0 };
   private readonly was = { x: 0, y: 0, view: 1 };
   private readonly off: (() => void)[] = [];
@@ -312,6 +315,11 @@ export class Journey {
     }
   }
 
+  /** Swaps phone and deposit box on the first screen. */
+  play(decoy: boolean): void {
+    this.decoy = decoy;
+  }
+
   open(): void {
     this.born = performance.now();
   }
@@ -483,6 +491,12 @@ export class Journey {
     const night = this.place === 'night';
     const sees = this.look(this.keys[this.place], p);
 
+    // Scrolling on continues the story with the real account.
+    const first = story && p < 0.3;
+    const toward = this.decoy && first ? 1 : 0;
+    const gap = toward - this.swap;
+    this.swap += Math.sign(gap) * Math.min(Math.abs(gap), dt / (first ? 1.7 : 0.5));
+    const swap = this.swap;
     const age = this.born < 0 ? 0 : (performance.now() - this.born) / 1000;
     const arrive = 1 - part(age, 0, 3.4);
     const early = story ? 1 - part(p, 0, 0.8) : 0;
@@ -570,6 +584,21 @@ export class Journey {
         mix(DESK.z - 0.02, -1.0, slide),
       );
       box.rotation.y = -0.36 * (1 - part(p, 3.4, 3.9));
+      if (swap > 0) {
+        // Your box slides off the table while the box of the decoy takes its place.
+        const gone = part(swap, 0.3, 0.66);
+        const come2 = part(swap, 0.44, 0.94);
+        const other = this.trays[1]!;
+        other.visible = come2 > 0;
+        other.position.copy(box.position);
+        other.position.x += (1 - come2) * 7.4 * S;
+        other.position.z += (1 - come2) * 1.3 * S;
+        other.rotation.y = -0.36 + (1 - come2) * 0.5;
+        box.visible = gone < 1;
+        box.position.x += gone * 7.4 * S;
+        box.position.z -= gone * 1.6 * S;
+        box.rotation.y -= gone * 0.55;
+      }
     } else if (story) {
       const [a, b, c, d] = site === 1 ? [7.25, 7.95, 8.5, 9.0] : [9.75, 10.45, 98, 99];
       gate = part(p, a, a + 0.42) * (1 - part(p, c + 0.2, d));
@@ -579,7 +608,8 @@ export class Journey {
       t.position.z = -1.0 + 1.92 * pull;
     }
     for (const t of this.trays)
-      (t.children.at(-1) as THREE.Mesh).visible = t === box && box.position.z > 2.6;
+      (t.children.at(-1) as THREE.Mesh).visible =
+        (t === box || (t === this.trays[1] && swap > 0 && site === 0)) && t.position.z > 2.6;
     this.hinge.visible = this.hole.visible = gate > 0;
     this.hinge.position.set(spot.x - 0.815, spot.y, 0);
     this.hinge.rotation.y = -gate * 1.86;
@@ -597,6 +627,8 @@ export class Journey {
     const lie = onDesk(0.02, 0, 0.74);
     const held = onDesk(0.02, 1.62, 1.1);
     this.mine.position.copy(lie).lerp(held, lift);
+    const press = Math.sin(Math.PI * clamp(swap / 0.72)) * 0.16;
+    this.mine.position.y += press * S;
     const flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.2, 0));
     const facing = new THREE.Quaternion()
       .setFromEuler(new THREE.Euler(Math.PI / 2 - 17 * DEG + this.mouse.y * 0.16, 0, 0))
@@ -609,7 +641,17 @@ export class Journey {
     this.mine.quaternion.copy(flat).slerp(facing, lift);
     (this.mine.children.at(-1) as THREE.Mesh).visible = lift < 0.04;
     const typed = Math.floor(clamp((p - 1.98) / 0.52) * 6.001);
-    const shown = p < 1.7 ? FACES.real : p < 2.56 ? FACES.ask + typed : FACES.fake;
+    const done = toward ? swap : 1 - swap;
+    const shown =
+      p < 1.7
+        ? swap > 0 && swap < 1 && done < 0.62
+          ? FACES.ask + Math.floor(clamp(done / 0.5) * 6.001)
+          : swap > 0.5
+            ? FACES.fake
+            : FACES.real
+        : p < 2.56
+          ? FACES.ask + typed
+          : FACES.fake;
     this.faces.offset.x = shown / FACES.count;
 
     const ringing = night ? 1 - part(p, 1.55, 2.1) : 0;

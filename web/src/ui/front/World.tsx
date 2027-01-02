@@ -1,16 +1,31 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import type { Journey, Window } from '../../journey/journey';
 import { Ways } from './Pictures';
+import { PinPlay } from './PinPlay';
 import { closing, intro, night, story, type Line } from './story';
 import { Words } from './Words';
 
 const SCREENS: Record<Window, number> = { story: 11.4, night: 7.2, end: 1.7 };
 interface Now {
+  play(decoy: boolean): void;
   open: boolean;
   share: number;
   at: Record<Window, number>;
 }
-const Context = createContext<Now>({ open: false, share: 0, at: { story: 0, night: -1, end: -1 } });
+const Context = createContext<Now>({
+  play: () => {},
+  open: false,
+  share: 0,
+  at: { story: 0, night: -1, end: -1 },
+});
 
 const lineAt = (lines: Line[], p: number) => lines.findIndex((l) => p >= l.from && p < l.to);
 
@@ -39,6 +54,8 @@ function rehearse(): () => void {
 
 export function World({ children }: { children: ReactNode }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const scene = useRef<Journey | null>(null);
+  const play = useCallback((decoy: boolean) => scene.current?.play(decoy), []);
   const [open, setOpen] = useState(false);
   const [share, setShare] = useState(0);
   const [at, setAt] = useState<Now['at']>({ story: 0, night: -1, end: -1 });
@@ -89,7 +106,7 @@ export function World({ children }: { children: ReactNode }) {
         if (!gone) setShare(s);
       });
       if (gone) return made.dispose();
-      journey = made;
+      journey = scene.current = made;
       read();
       made.open();
       setOpen(true);
@@ -110,11 +127,12 @@ export function World({ children }: { children: ReactNode }) {
       window.removeEventListener('resize', scrolled);
       document.removeEventListener('visibilitychange', hidden);
       journey?.dispose();
+      scene.current = null;
       delete document.documentElement.dataset.ready;
     };
   }, []);
   return (
-    <Context value={{ open, share, at }}>
+    <Context value={{ play, open, share, at }}>
       <canvas className="world" ref={canvas} data-open={open} aria-hidden="true" />
       {children}
     </Context>
@@ -146,7 +164,7 @@ const Says = ({ lines, now }: { lines: Line[]; now: number }) => (
 );
 
 export function Story() {
-  const { open, share, at } = useContext(Context);
+  const { play, open, share, at } = useContext(Context);
   const now = lineAt(story, at.story);
   const first = at.story < 0.55;
   const dark = !open || at.story > 3.9;
@@ -164,7 +182,10 @@ export function Story() {
         <div className="says">
           <div className="say first" data-on={first} data-light={!open} inert={!first}>
             <Words as="h1" id="title" text={intro.title} on={first} />
-            <p>{intro.text}</p>
+            <p>
+              {intro.text} <span className="wide-only">{intro.more}</span>
+            </p>
+            <PinPlay on={open && at.story < 0.3} onPlay={play} />
             <Ways />
           </div>
           <Says lines={story} now={now} />

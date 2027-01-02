@@ -1,6 +1,7 @@
 export const intro = {
   title: 'The wallet with a fake PIN',
-  text: 'If someone forces you to unlock your wallet, enter your fake PIN. It opens a decoy account with a small balance. Your real balance stays encrypted.',
+  text: 'If someone forces you to unlock your wallet, enter your fake PIN. It opens a decoy account with a small balance.',
+  more: 'Your real balance stays encrypted.',
 };
 
 export interface Line {
